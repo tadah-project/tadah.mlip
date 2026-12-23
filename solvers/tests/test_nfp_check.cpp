@@ -1,0 +1,2933 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// test_nfp_check.cpp
+//
+// `tadah hpo --check` (CHECK true in the context of run_nfp): every startup
+// check of the run, in the run's order, then a summary on standard output
+// and status 0, without an evaluation and without a file -- no journal, no
+// result file, no search-space sidecar, no DUMP or BDUMP directory. An error
+// is the run's: run_nfp() with CHECK true throws what run_nfp() without it
+// throws for the same setup, a DUMP or BDUMP directory that cannot be
+// created included. The WARNING and HINT lines the run writes to its
+// journal at startup are in the summary. CHECK is an instruction to
+// run_nfp(), not a key of the model: run_nfp() takes it out of the context,
+// so a run with CHECK false writes potentials without a CHECK line or a
+// CHECK line in their training record. Both check, creating nothing, that
+// the run can write its journal, result files and best_pot.tadah into the
+// working directory. A run creates its DUMP and BDUMP directories, the one
+// inside the other's after it, once it has prepared the publication of its
+// potential, just before its first evaluation: one that stops before
+// creates none.
+//
+// The fixture is the no-LAMMPS D2_BP Ta setup of test_nfp_termination.cpp
+// (a four-atom training structure, one validation dataset, PC_ERMSE), so a
+// run costs milliseconds and the whole run_nfp() stack runs in-process.
+
+#include "tadah_test_skip.hpp"  // before catch2/catch.hpp
+#include "catch2/catch.hpp"
+#include "search_run.h"
+
+#include "other_c_library.h"
+#include "scratch_tmpdir.h"
+
+#include <tadah/core/context.h>
+#include <tadah/core/core_user_config_parser.h>
+#include <tadah/core/logger.h>
+#include <tadah/core/periodic_table.h>
+#include <tadah/solvers/dloss_dtheta.h>
+#include <tadah/solvers/engines/all_engines.h>
+#include <tadah/solvers/nfp.h>
+#include <tadah/solvers/nfp_host.h>
+#include <tadah/solvers/nfp_log.h>
+#include <tadah/solvers/solvers_mpi.h>
+#include <tadah/solvers/nfp_targets.h>
+#include <tadah/solvers/io_retry.h>
+#include <tadah/solvers/runners.h>
+#include <tadah/mlip/fit/strategy.h>
+
+#include <dlib/matrix.h>
+
+#ifdef TADAH_ENABLE_OPENMP
+#include <omp.h>
+#endif
+
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <cerrno>
+#include <chrono>
+#include <cmath>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <iterator>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <string>
+#include <system_error>
+#include <thread>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace fs = std::filesystem;
+using ParamVec = dlib::matrix<double, 0, 1>;
+using Host     = tadah::solvers::NFP_Host<ParamVec, ::LammpsRunner>;
+
+/* A scratch working directory: run_nfp() writes every output file into the
+ * current directory. */
+struct ScratchDir {
+    fs::path dir;
+    fs::path original_cwd;
+    explicit ScratchDir(const std::string& tag)
+    {
+        dir = solvers_test::unique_temp_path("tadah_nfp_check_" + tag + "_");
+        fs::create_directories(dir);
+        original_cwd = fs::current_path();
+        fs::current_path(dir);
+    }
+    ~ScratchDir()
+    {
+        std::error_code ec;
+        fs::current_path(original_cwd, ec);
+        fs::remove_all(dir, ec);
+    }
+};
+
+/* Standard output into a string while it lives: the summary of a check is
+ * written there. */
+struct CaptureCout {
+    std::ostringstream text;
+    std::streambuf* old;
+    CaptureCout() : old(std::cout.rdbuf(text.rdbuf())) {}
+    ~CaptureCout() { std::cout.rdbuf(old); }
+    CaptureCout(const CaptureCout&) = delete;
+    CaptureCout& operator=(const CaptureCout&) = delete;
+};
+
+/* Four-atom BCC Ta structure (test_nfp_host_e2e.cpp's fixture). */
+void write_ta_db(const fs::path& path, double offset_x, double energy)
+{
+    std::ofstream os(path);
+    os << "test_bcc_ta\n"
+       << "1.0 1.0 1.0\n"
+       << energy << " 0.0\n"
+       << "3.301 0.0 0.0\n"
+       << "0.0 3.301 0.0\n"
+       << "0.0 0.0 6.602\n"
+       << "0.0 0.0 0.0\n"
+       << "0.0 0.0 0.0\n"
+       << "0.0 0.0 0.0\n"
+       << "Ta " << (0.0 + offset_x) << " 0.0 0.0  0.0 0.0 0.0\n"
+       << "Ta " << (1.6505 + offset_x) << " 1.6505 1.6505  0.0 0.0 0.0\n"
+       << "Ta " << (0.0 + offset_x) << " 0.0 3.301  0.0 0.0 0.0\n"
+       << "Ta " << (1.6505 + offset_x) << " 1.6505 4.9515  0.0 0.0 0.0\n"
+       << "\n";
+}
+
+/* The training configuration of test_nfp_termination.cpp, with the target
+ * file and, if `val_cfg` is not empty, the validation configuration. */
+tadah::core::Context make_ta_context(const std::string& dbfile,
+                                     const std::string& nfp_cfg,
+                                     const std::string& val_cfg)
+{
+    tadah::core::Context c;
+    c.add("DBFILE",   dbfile);
+    c.add("ATOM",     "Ta");
+    c.add("WATOM",    1);
+    c.add("INIT2B",   "true");
+    c.add("INITMB",   "false");
+    c.add("TYPE2B",   "D2_BP");
+    c.add("TYPE2B",   static_cast<int>(2));
+    c.add("TYPE2B",   static_cast<int>(2));
+    c.add("TYPE2B",   "Ta");
+    c.add("TYPE2B",   "Ta");
+    c.add("CGRID2B",  "0.5 1.4");
+    c.add("SGRID2B",  "3.0 5.0");
+    c.add("RCTYPE2B", "Cut_Cos");
+    c.add("RCUT2B",   5.0);
+    c.add("TYPEMB",   "DM_Dummy");
+    c.add("TYPEMB",   "Ta");
+    c.add("TYPEMB",   "Ta");
+    c.add("RCTYPEMB", "Cut_Cos");
+    c.add("RCUTMB",   5.0);
+    c.add("DIMER",    "false");
+    c.add("DIMER",    0);
+    c.add("DIMER",    "false");
+    c.add("FORCE",    "false");
+    c.add("STRESS",   "false");
+    c.add("ESIGMA", 1.0);
+    c.add("FSIGMA", 0.1);
+    c.add("FSIGMA", 0.0);
+    c.add("SSIGMA", 0.5);
+    c.add("SSIGMA", 0.0);
+    c.add("BIAS",     "false");
+    c.add("NORM",     "false");
+    c.add("VERBOSE",  0);
+    c.add("MODEL",    "M_BLR");
+    c.add("MODEL",    "BF_Linear");
+    c.add("LAMBDA",   1e-3);
+    c.add("OALGO",    4);
+    solvers_test::set_target_file(c, nfp_cfg);
+    if (!val_cfg.empty()) c.add("VALIDATION", val_cfg);
+    return c;
+}
+
+/* kOptimizer and kRootLines: today's target file, of the tests about it
+ * and of the searches that NFPTargets reads directly; the searches that
+ * run_search() runs read the same in the grammar of a stage, stage(). */
+const std::string kOptimizer =
+    "OPTIMIZER\n"
+    "  STRATEGY\n"
+    "    TYPE PLAIN\n"
+    "    LIB NLOPT\n"
+    "    ALGO LN_SBPLX\n"
+    "    MAXEVAL 5\n"
+    "  ENDSTRATEGY\n"
+    "ENDOPTIMIZER\n";
+
+/* The objective and the three-dimensional search space, and archives of
+ * every potential (DUMP) and every new best (BDUMP): a run creates their
+ * directories, a check does not. */
+const std::string kRootLines =
+    "LOSS L2\n"
+    "FAILSCORE 1e9\n"
+    "PC_ERMSE 0 1\n"
+    "OPTIM CGRID2B (1) 0.1 0.9\n"
+    "OPTIM CGRID2B (2) 1.0 2.0\n"
+    "OPTIM SGRID2B (2) 4.0 6.0\n"
+    "DUMP 1 pots\n"
+    "BDUMP 1 best_pots\n";
+
+/* kOptimizer in the grammar of a stage: its SOLVER block. */
+const std::string kSolver =
+    "SOLVER\n"
+    "    LIB NLOPT\n"
+    "    ALGO LN_SBPLX\n"
+    "    MAXEVAL 5\n"
+    "ENDSOLVER\n";
+
+/* The FIT lines of the three-dimensional search space of kRootLines. */
+const std::string kFitLines =
+    "FIT CGRID2B (1) 0.1 0.9\n"
+    "FIT CGRID2B (2) 1.0 2.0\n"
+    "FIT SGRID2B (2) 4.0 6.0\n";
+
+/* A target file in the grammar of a stage: the run settings @p settings,
+ * the FIT lines @p fit, the OBJECTIVE block of the loss (L2, FAILSCORE
+ * 1e9, PC_ERMSE 0 1) and the lines @p objective, then the SOLVER block
+ * @p solver. */
+std::string stage_file(const std::string& settings, const std::string& fit,
+                       const std::string& objective = "",
+                       const std::string& solver = kSolver)
+{
+    return settings + fit +
+           "OBJECTIVE\n    LOSS L2\n    FAILSCORE 1e9\n    PC_ERMSE 0 1\n" +
+           objective + "ENDOBJECTIVE\n" + solver;
+}
+
+/* kOptimizer and kRootLines in the grammar of a stage: the archives of
+ * every potential and every new best (DUMP 1 pots, BDUMP 1 best_pots) on
+ * lines 1 and 2, the run settings @p settings from line 3, kFitLines, the
+ * objective with the lines @p objective, and kSolver. */
+std::string stage(const std::string& settings = "",
+                  const std::string& objective = "")
+{
+    return stage_file("DUMP 1 pots\nBDUMP 1 best_pots\n" + settings,
+                      kFitLines, objective);
+}
+
+/* The input files of one setup, written into the current directory (paths
+ * relative to it): train.db, val.db, config.val and config.hpo. */
+void write_inputs(const std::string& solvers_text)
+{
+    write_ta_db("train.db", 0.0, -0.001);
+    write_ta_db("val.db", 0.07, -0.04);
+    std::ofstream("config.val") << "DBFILE val.db\n";
+    std::ofstream("config.hpo") << solvers_text;
+}
+
+/* Every entry under `dir`, relative to it (lexically: a symbolic link in
+ * a loop is listed, not followed). */
+std::set<std::string> entries(const fs::path& dir)
+{
+    std::set<std::string> out;
+    for (const auto& e : fs::recursive_directory_iterator(dir))
+        out.insert(e.path().lexically_relative(dir).string());
+    return out;
+}
+
+/* Starts the process-wide NFPLog and NFP_Host state as a new process
+ * would. */
+void fresh_process_state()
+{
+    tadah::core::PeriodicTable::initialize();
+    tadah::solvers::NFPLog::instance().reset_for_test();
+    Host::reset_globals_for_test();
+}
+
+/* What run_nfp(ctx) threw, "" when it returned. */
+std::string error_of(const std::function<int()>& run)
+{
+    CaptureCout quiet;
+    try {
+        run();
+    } catch (const std::exception& e) {
+        return e.what();
+    }
+    return {};
+}
+
+bool contains(const std::string& s, const std::string& what)
+{
+    return s.find(what) != std::string::npos;
+}
+
+/* Standard error into a string while it lives. */
+struct CaptureCerr {
+    std::ostringstream text;
+    std::streambuf* old;
+    CaptureCerr() : old(std::cerr.rdbuf(text.rdbuf())) {}
+    ~CaptureCerr() { std::cerr.rdbuf(old); }
+    CaptureCerr(const CaptureCerr&) = delete;
+    CaptureCerr& operator=(const CaptureCerr&) = delete;
+};
+
+/* The width of the residual OpenMP kernels at @p n while it lives (the
+ * OpenMP runtime's, else OMP_NUM_THREADS, as run_nfp() reads it): a run
+ * without THREADS warns at startup when it is above 1. */
+struct ResidualOmpWidth {
+#ifdef TADAH_ENABLE_OPENMP
+    int old;
+    explicit ResidualOmpWidth(int n) : old(omp_get_max_threads())
+    {
+        omp_set_num_threads(n);
+    }
+    ~ResidualOmpWidth() { omp_set_num_threads(old); }
+    int width() const { return omp_get_max_threads(); }
+#else
+    std::optional<std::string> old;
+    explicit ResidualOmpWidth(int n)
+    {
+        if (const char* e = std::getenv("OMP_NUM_THREADS")) old = e;
+        ::setenv("OMP_NUM_THREADS", std::to_string(n).c_str(), 1);
+    }
+    ~ResidualOmpWidth()
+    {
+        if (old) ::setenv("OMP_NUM_THREADS", old->c_str(), 1);
+        else     ::unsetenv("OMP_NUM_THREADS");
+    }
+    int width() const { return std::atoi(std::getenv("OMP_NUM_THREADS")); }
+#endif
+    ResidualOmpWidth(const ResidualOmpWidth&) = delete;
+    ResidualOmpWidth& operator=(const ResidualOmpWidth&) = delete;
+};
+
+/* The first line of each WARNING and HINT entry of the journal @p path
+ * before its PROGRESS section, the startup's: "[HH:MM:SS]  WARNING   text"
+ * (the tag in eight columns, then two blanks; "* " before the first line
+ * of an entry of several lines). */
+std::vector<std::string> startup_journal_notes(const fs::path& path)
+{
+    std::vector<std::string> out;
+    std::ifstream in(path);
+    for (std::string line; std::getline(in, line);) {
+        if (line.rfind("-- PROGRESS", 0) == 0) break;
+        if (line.empty() || line[0] != '[') continue;
+        const auto close = line.find("]  ");
+        if (close == std::string::npos) continue;
+        const std::string rest = line.substr(close + 3);
+        if (rest.size() < 10) continue;
+        std::string tag = rest.substr(0, 8);
+        tag.erase(tag.find_last_not_of(' ') + 1);
+        if (tag != "WARNING" && tag != "HINT") continue;
+        std::string text = rest.substr(10);
+        if (text.rfind("* ", 0) == 0) text = text.substr(2);
+        out.push_back(text);
+    }
+    return out;
+}
+
+}  // namespace
+
+/* Pins: run_nfp() with CHECK true on a valid setup returns 0 and writes the
+ * summary -- the search parameters with their boxes and scales, the
+ * optimiser with its stops, the loss terms and the data loaded -- on
+ * standard output; the working directory holds the inputs alone (no
+ * train.log, stage2_loss.tadah, stage2_bounds.tsv, best_pot.tadah, no pots/ or
+ * best_pots/ directory), no evaluation was made (the process-wide evaluation
+ * counter is where it was), no journal is open, and CHECK is no longer in
+ * the context.
+ * Before the feature: CHECK is no configuration key; the context refuses
+ * it ("Context::add"). */
+TEST_CASE("hpo --check: a valid setup passes, with a summary, no evaluation "
+          "and no file",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("valid");
+    write_inputs(stage());
+    const auto before = entries(sd.dir);
+    const std::size_t evaluations = Host::g_iter_value();
+
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    ctx.add("CHECK", "true");
+    int status = -1;
+    std::string summary;
+    {
+        CaptureCout out;
+        status = solvers_test::run_search(ctx);
+        summary = out.text.str();
+    }
+    INFO("summary:\n" << summary);
+    CHECK(status == 0);
+    CHECK(entries(sd.dir) == before);
+    CHECK_FALSE(fs::exists("train.log"));
+    CHECK_FALSE(fs::exists("stage2_loss.tadah"));
+    CHECK_FALSE(fs::exists("stage2_bounds.tsv"));
+    CHECK_FALSE(fs::exists("best_pot.tadah"));
+    CHECK_FALSE(fs::exists("pots"));
+    CHECK_FALSE(fs::exists("best_pots"));
+    CHECK(Host::g_iter_value() == evaluations);
+    CHECK_FALSE(tadah::solvers::NFPLog::instance().is_open());
+    CHECK_FALSE(ctx.has_stored("CHECK"));
+
+    CHECK(contains(summary, "tadah hpo --check: config.hpo passed the "
+                            "startup checks"));
+    CHECK(contains(summary, "Search parameters: 3"));
+    CHECK(contains(summary, "CGRID2B[1]  [0.1, 0.9]  LIN"));
+    CHECK(contains(summary, "CGRID2B[2]  [1, 2]  LIN"));
+    CHECK(contains(summary, "SGRID2B[2]  [4, 6]  LIN"));
+    CHECK(contains(summary, "Optimiser: STRATEGY TYPE PLAIN"));
+    CHECK(contains(summary, "STRATEGY  NLOPT:LN_SBPLX; stops: MAXEVAL 5"));
+    /* Each term with its loss function (the heading named the last LOSS
+     * line, "Loss terms: LOSS L2", and the rows had none). */
+    CHECK(contains(summary,
+                   "Loss terms:\n  PC_ERMSE  target 0, weight 1, loss L2\n"));
+    CHECK(contains(summary, "Data: 1 training structure, 1 validation "
+                            "structure"));
+    CHECK(contains(summary, "No candidate was evaluated and no file was "
+                            "written."));
+}
+
+/* Pins: each startup error of the run is the check's: for a target file
+ * with an unknown key, a PC_LAMMPS line whose script does not exist, a
+ * PC_ERMSE without a validation configuration (validate_nfp_setup), a
+ * training dataset that does not exist (loaded when the run builds its
+ * evaluation host), a DUMP or a BDUMP directory in a directory that does
+ * not exist, a DUMP directory that is a file, and one that is a symbolic
+ * link to no file, run_nfp() with CHECK
+ * true throws the message run_nfp() without it throws, and writes no file
+ * (the run writes its journal, which the check does not open). The check
+ * runs first and the run after it, in the same directory: a message can
+ * name a file by its absolute path. The run stops before it loads the data
+ * (it writes no search-space sidecar, which it writes before) for every
+ * error but the dataset's: a DUMP or BDUMP directory is checked at its
+ * line, as the target file is read.
+ * Before the feature: CHECK is no configuration key; the context refuses
+ * it, and the messages differ.
+ * Before the DUMP and BDUMP directories were checked at their line: the
+ * check passed such a setup (no message), and the run stopped when it
+ * created the directory, after it had loaded the data (with a sidecar).
+ * Before the symbolic-link check: the check passed the dangling link, and
+ * the run stopped when it created the directory ("File exists"). */
+TEST_CASE("hpo --check: a startup error is the run's, and no file is "
+          "written",
+          "[solvers][nfp_check]")
+{
+    struct Case {
+        const char* name;
+        std::string target_file;
+        std::string dbfile;
+        bool validation;
+        const char* says;  // a part of the run's message
+        bool before_data;  // the run stops before it loads the data
+        const char* dangling = nullptr;  // a symbolic link to no file
+    };
+    const std::vector<Case> cases = {
+        {"unknown key", stage("NOSUCHKEY 1\n"),
+         "train.db", true, "NOSUCHKEY", true},
+        {"missing LAMMPS script",
+         stage("", "    PC_LAMMPS --script missing.in --varloss E 0 1\n"),
+         "train.db", true, "missing.in", true},
+        {"PC_ERMSE without validation", stage(), "train.db",
+         false, "PC_ERMSE", true},
+        {"missing training dataset", stage(), "absent.db",
+         true, "absent.db", false},
+        {"DUMP directory in a missing directory",
+         stage("DUMP 1 missing/pots\n"), "train.db", true,
+         "missing/pots", true},
+        {"BDUMP directory in a missing directory",
+         stage("BDUMP 1 missing/best_pots\n"), "train.db",
+         true, "missing/best_pots", true},
+        {"DUMP directory that is a file",
+         stage("DUMP 1 config.val\n"), "train.db", true,
+         "config.val", true},
+        {"DUMP directory that is a dangling symbolic link",
+         stage("DUMP 1 dangling\n"), "train.db", true,
+         "dangling", true, "dangling"},
+    };
+    for (const Case& c : cases) {
+        INFO("case: " << c.name);
+        std::string run_error, check_error;
+        fresh_process_state();
+        ScratchDir sd("error");
+        write_inputs(c.target_file);
+        if (c.dangling) fs::create_symlink("nowhere", c.dangling);
+        const auto before = entries(sd.dir);
+        {
+            tadah::core::Context ctx = make_ta_context(
+                c.dbfile, "config.hpo", c.validation ? "config.val" : "");
+            ctx.add("CHECK", "true");
+            check_error = error_of([&] { return solvers_test::run_search(ctx); });
+            CHECK(entries(sd.dir) == before);
+        }
+        {
+            fresh_process_state();
+            tadah::core::Context ctx = make_ta_context(
+                c.dbfile, "config.hpo", c.validation ? "config.val" : "");
+            run_error = error_of([&] { return solvers_test::run_search(ctx); });
+            CHECK(fs::exists("train.log"));
+            CHECK(fs::exists("stage2_bounds.tsv") != c.before_data);
+            CHECK_FALSE(fs::exists("missing"));
+        }
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(contains(run_error, c.says));
+        CHECK(check_error == run_error);
+    }
+}
+
+/* An environment variable set (or, with nullopt, unset) while this lives,
+ * as it was afterwards. */
+struct ScopedEnv {
+    std::string name;
+    std::optional<std::string> saved;
+    ScopedEnv(std::string n, const std::optional<std::string>& value)
+        : name(std::move(n))
+    {
+        if (const char* e = std::getenv(name.c_str())) saved = e;
+        if (value) ::setenv(name.c_str(), value->c_str(), 1);
+        else       ::unsetenv(name.c_str());
+    }
+    ~ScopedEnv()
+    {
+        if (saved) ::setenv(name.c_str(), saved->c_str(), 1);
+        else       ::unsetenv(name.c_str());
+    }
+    ScopedEnv(const ScopedEnv&) = delete;
+    ScopedEnv& operator=(const ScopedEnv&) = delete;
+};
+
+/* Pins: PC_WORKER_TIMEOUT, the deadline of a script task of a worker
+ * process, is refused under PC_ISOLATION THREAD, where the scripts run
+ * inside the tadah process without a worker deadline: at its line
+ * ("line 18 of config.hpo: PC_WORKER_TIMEOUT sets the deadline of a script task
+ * in a worker process (PC_ISOLATION PROCESS); under PC_ISOLATION THREAD,
+ * set on line 17, the scripts run inside the tadah process without a
+ * worker deadline, so it would have no effect"), for any value (0 too),
+ * the PC_ISOLATION line before or after it. TADAH_PC_ISOLATION and
+ * TADAH_PC_WORKER_TIMEOUT, which set the two keys, are retired: a check
+ * with one of them set is refused, naming the line of its key ("tadah hpo:
+ * the environment variable TADAH_PC_ISOLATION is set, and it is retired:
+ * ..."). The check and the run stop alike, before any evaluation.
+ * Accepted: the key under PROCESS (the serial build's default, or a
+ * PC_ISOLATION PROCESS line), and an empty TADAH_PC_WORKER_TIMEOUT, which
+ * sets nothing. In the MPI build THREAD is the only mode: the key is
+ * refused there without a PC_ISOLATION line ("..., the only mode of the
+ * MPI build of tadah, ...").
+ * Before the fix: every one of these setups passed, and the key had no
+ * effect under THREAD; then the variables set the keys. */
+TEST_CASE("hpo --check: PC_WORKER_TIMEOUT and TADAH_PC_WORKER_TIMEOUT are "
+          "refused under PC_ISOLATION THREAD",
+          "[solvers][nfp_check][pc_isolation]")
+{
+    const std::string why =
+        " sets the deadline of a script task in a worker process "
+        "(PC_ISOLATION PROCESS); under PC_ISOLATION THREAD, ";
+    const std::string tail =
+        ", the scripts run inside the tadah process without a worker "
+        "deadline, so it would have no effect";
+    /* The lines of a case are the run settings of stage() from line 3. */
+    const auto check_error = [](const std::string& extra) {
+        fresh_process_state();
+        ScratchDir sd("worker_timeout");
+        write_inputs(stage(extra));
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        ctx.add("CHECK", "true");
+        return error_of([&] { return solvers_test::run_search(ctx); });
+    };
+    ScopedEnv no_isolation("TADAH_PC_ISOLATION", std::nullopt);
+    ScopedEnv no_timeout("TADAH_PC_WORKER_TIMEOUT", std::nullopt);
+    for (const std::string v : {"60", "0"}) {
+        INFO("PC_WORKER_TIMEOUT " << v);
+        CHECK(check_error("PC_ISOLATION THREAD\nPC_WORKER_TIMEOUT " + v +
+                          "\n") ==
+              "line 4 of config.hpo: PC_WORKER_TIMEOUT" + why +
+                  "set on line 3" + tail + "\nLine: PC_WORKER_TIMEOUT " + v);
+    }
+    /* The key before the PC_ISOLATION line. */
+    CHECK(check_error("PC_WORKER_TIMEOUT 60\nPC_ISOLATION THREAD\n") ==
+          "line 3 of config.hpo: PC_WORKER_TIMEOUT" + why + "set on line 4" +
+              tail + "\nLine: PC_WORKER_TIMEOUT 60");
+    /* A variable that set one of the two keys is refused, with the line
+     * that the file holds in its place (the cases above). */
+    const std::string retired =
+        " is set, and it is retired: the file alone states the run. "
+        "Replaced by: the line ";
+    {
+        ScopedEnv thread("TADAH_PC_ISOLATION", std::string("THREAD"));
+        CHECK(check_error("PC_WORKER_TIMEOUT 60\n") ==
+              "tadah hpo: the environment variable TADAH_PC_ISOLATION" +
+                  retired +
+                  "PC_ISOLATION THREAD in the target file; the variable is "
+                  "unset");
+    }
+    {
+        ScopedEnv timeout("TADAH_PC_WORKER_TIMEOUT", std::string("60"));
+        CHECK(check_error("PC_ISOLATION THREAD\n") ==
+              "tadah hpo: the environment variable TADAH_PC_WORKER_TIMEOUT" +
+                  retired +
+                  "PC_WORKER_TIMEOUT 60 in the target file; the variable is "
+                  "unset");
+    }
+    {
+        /* An empty value sets nothing. */
+        ScopedEnv timeout("TADAH_PC_WORKER_TIMEOUT", std::string());
+        CHECK(check_error("PC_ISOLATION THREAD\n") == "");
+    }
+    /* The run stops as the check does, before any evaluation. */
+    {
+        fresh_process_state();
+        ScratchDir sd("worker_timeout_run");
+        write_inputs(stage("PC_ISOLATION THREAD\nPC_WORKER_TIMEOUT 60\n"));
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        CHECK(error_of([&] { return solvers_test::run_search(ctx); }) ==
+              "line 4 of config.hpo: PC_WORKER_TIMEOUT" + why + "set on line 3" +
+                  tail + "\nLine: PC_WORKER_TIMEOUT 60");
+        CHECK_FALSE(fs::exists("stage2_loss.tadah"));
+    }
+#ifndef TADAH_SOLVERS_MPI
+    CHECK(check_error("PC_WORKER_TIMEOUT 60\n") == "");
+    CHECK(check_error("PC_ISOLATION PROCESS\nPC_WORKER_TIMEOUT 60\n") == "");
+    {
+        ScopedEnv process("TADAH_PC_ISOLATION", std::string("PROCESS"));
+        CHECK(check_error("PC_ISOLATION THREAD\nPC_WORKER_TIMEOUT 60\n") ==
+              "tadah hpo: the environment variable TADAH_PC_ISOLATION" +
+                  retired +
+                  "PC_ISOLATION PROCESS in the target file; the variable is "
+                  "unset");
+    }
+#else
+    CHECK(check_error("PC_WORKER_TIMEOUT 60\n") ==
+          "line 3 of config.hpo: PC_WORKER_TIMEOUT" + why +
+              "the only mode of the MPI build of tadah" + tail +
+              "\nLine: PC_WORKER_TIMEOUT 60");
+#endif
+}
+
+/* Pins: a run that stops at startup after it has loaded its data -- here
+ * the pre-flight audit, under AUDIT error, refuses RCUT2B 1 (no neighbour
+ * in any structure) -- creates neither its DUMP nor its BDUMP directory:
+ * they are created once every startup check passed, before the first
+ * evaluation. The check stops with the same message, and writes nothing.
+ * Before the change: the run's evaluation host created both directories
+ * when it was built, before the pre-flight audit: the run left pots/ and
+ * best_pots/ behind. */
+TEST_CASE("hpo --check: a run that stops at startup creates no DUMP or "
+          "BDUMP directory",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("audit_stop");
+    write_inputs(stage());
+    const auto before = entries(sd.dir);
+    auto audited = [] {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        ctx.remove("RCUT2B");
+        ctx.add("RCUT2B", 1.0);
+        ctx.add("AUDIT", "error");
+        return ctx;
+    };
+    std::string check_error, run_error;
+    {
+        tadah::core::Context ctx = audited();
+        ctx.add("CHECK", "true");
+        check_error = error_of([&] { return solvers_test::run_search(ctx); });
+        CHECK(entries(sd.dir) == before);
+    }
+    {
+        fresh_process_state();
+        tadah::core::Context ctx = audited();
+        run_error = error_of([&] { return solvers_test::run_search(ctx); });
+    }
+    INFO("run: " << run_error << "\ncheck: " << check_error);
+    /* It said "preflight_audit: AUDIT=error and one or more FAIL
+     * findings:". */
+    CHECK(contains(run_error, "AUDIT error: 1 FAIL finding(s) stop the run:"));
+    CHECK(check_error == run_error);
+    CHECK(fs::exists("train.log"));
+    CHECK_FALSE(fs::exists("pots"));
+    CHECK_FALSE(fs::exists("best_pots"));
+}
+
+/* Pins: the check prints the WARNING and HINT lines the run writes to its
+ * journal at startup, which a check, without a journal, would otherwise
+ * drop: for a setup without WORKERS whose residual OpenMP width is 2, and
+ * with PC_ISOLATION THREAD, the summary's first line counts them ("passed
+ * the startup checks, with 2 warnings.") and its section "Warnings and
+ * hints" lists each with its tag: "WORKERS is not set: ..." (THREADS of
+ * today's target file) and, in the
+ * serial build, "PC_ISOLATION THREAD is deprecated in the serial build:
+ * ..." (they were "THREADS not set: the pc_lammps fan-out ..." and
+ * "PC_ISOLATION: THREAD (deprecated fallback) -- ..."). The
+ * same setup as a run writes each of its startup WARNING and HINT lines
+ * (those before the PROGRESS section of train.log) into the journal, and
+ * the first line of each is in the check's summary.
+ * Before the change: the check reported "passed the startup checks." with
+ * no warning (it skipped the worker settings, where both are written, and
+ * every journal line of its startup went nowhere). */
+TEST_CASE("hpo --check prints the startup warnings and hints the run writes "
+          "to its journal",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("warnings");
+    write_inputs(stage("PC_ISOLATION THREAD\n"));
+    const ResidualOmpWidth omp(2);
+    REQUIRE(omp.width() == 2);
+    std::string summary;
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        ctx.add("CHECK", "true");
+        int status = -1;
+        {
+            CaptureCout out;
+            status = solvers_test::run_search(ctx);
+            summary = out.text.str();
+        }
+        INFO("summary:\n" << summary);
+        REQUIRE(status == 0);
+    }
+    INFO("summary:\n" << summary);
+#ifdef TADAH_SOLVERS_MPI
+    const std::size_t n_warnings = 1;
+#else
+    const std::size_t n_warnings = 2;
+    CHECK(contains(summary, "\n  WARNING  PC_ISOLATION THREAD is deprecated "
+                            "in the serial build: "));
+#endif
+    CHECK(contains(summary, "tadah hpo --check: config.hpo passed the "
+                            "startup checks, with " +
+                                std::to_string(n_warnings) + " warning" +
+                                (n_warnings == 1 ? "" : "s") + ".\n"));
+    CHECK(contains(summary, "\nWarnings and hints, which a run writes to "
+                            "its journal (train.log):\n"));
+    CHECK(contains(summary, "\n  WARNING  WORKERS is not set: one worker runs "
+                            "the work of the evaluations"));
+
+    fresh_process_state();
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    int status = -1;
+    {
+        CaptureCout quiet;
+        status = solvers_test::run_search(ctx);
+    }
+    REQUIRE(status == 0);
+    const std::vector<std::string> notes =
+        startup_journal_notes(sd.dir / "train.log");
+    CHECK(notes.size() == n_warnings);
+    for (const std::string& n : notes) {
+        INFO("journal: " << n);
+        CHECK(contains(summary, n));
+    }
+}
+
+/* Pins: a check after a run that stopped at startup -- which leaves its
+ * journal open, the singleton's -- writes nothing into that journal and
+ * closes it: train.log of the stopped run keeps its size.
+ * Before the feature: CHECK is no configuration key; the context refuses
+ * it. */
+TEST_CASE("hpo --check writes nothing into a journal an earlier run left "
+          "open",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("open_journal");
+    write_inputs(stage());
+    {
+        tadah::core::Context ctx =
+            make_ta_context("absent.db", "config.hpo", "config.val");
+        const std::string error =
+            error_of([&] { return solvers_test::run_search(ctx); });
+        INFO("run: " << error);
+        REQUIRE_FALSE(error.empty());
+    }
+    REQUIRE(tadah::solvers::NFPLog::instance().is_open());
+    const auto journal_size = fs::file_size("train.log");
+
+    fs::create_directories("check");
+    fs::current_path("check");
+    write_inputs(stage());
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    ctx.add("CHECK", "true");
+    int status = -1;
+    {
+        CaptureCout quiet;
+        status = solvers_test::run_search(ctx);
+    }
+    fs::current_path(sd.dir);
+    CHECK(status == 0);
+    CHECK_FALSE(tadah::solvers::NFPLog::instance().is_open());
+    CHECK(fs::file_size("train.log") == journal_size);
+}
+
+/* Pins: run_nfp() with CHECK false runs (status 0, a best_pot.tadah), and
+ * no potential it writes -- best_pot.tadah, the DUMP and BDUMP archives --
+ * has a CHECK line: CHECK is not a key of the model; nor does its training
+ * record list CHECK ("# CHECK false"): run_nfp() takes CHECK out of the
+ * context before the record is taken (the record of a tadah train
+ * potential lists the CHECK line of its configuration, which tadah train
+ * does not read).
+ * Before the feature: CHECK is no configuration key; the context refuses
+ * it. */
+TEST_CASE("hpo --check: a run with CHECK false writes no CHECK line into "
+          "its potentials",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("check_false");
+    write_inputs(stage());
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    ctx.add("CHECK", "false");
+    int status = -1;
+    {
+        CaptureCout quiet;
+        status = solvers_test::run_search(ctx);
+    }
+    REQUIRE(status == 0);
+    REQUIRE(fs::exists("best_pot.tadah"));
+    REQUIRE(fs::is_directory("pots"));
+    REQUIRE(fs::is_directory("best_pots"));
+    std::vector<fs::path> potentials = {"best_pot.tadah"};
+    for (const char* dir : {"pots", "best_pots"})
+        for (const auto& e : fs::directory_iterator(dir))
+            potentials.push_back(e.path());
+    REQUIRE(potentials.size() >= 3);
+    for (const auto& p : potentials) {
+        INFO(p.string());
+        std::ifstream in(p);
+        std::string line;
+        bool has_check = false, records_check = false;
+        while (std::getline(in, line)) {
+            std::istringstream ls(line);
+            std::string key;
+            if ((ls >> key) && key == "CHECK") has_check = true;
+            if (line.rfind("# CHECK", 0) == 0) records_check = true;
+        }
+        CHECK_FALSE(has_check);
+        CHECK_FALSE(records_check);
+    }
+}
+
+/* Pins: a run names the DUMP and BDUMP directories on standard output
+ * under the tag [stage 2], with the key of the line: for "DUMP 1 pots"
+ * and "BDUMP 1 best_pots", where best_pots exists before the run, standard
+ * output has "[stage 2] DUMP directory 'pots' created" and "[stage 2]
+ * BDUMP directory 'best_pots' already exists", each once, and no line
+ * starts "Directory ".
+ * Before the fix: "Directory created: pots" and "Directory already exists:
+ * best_pots", without the tag or the key. */
+TEST_CASE("hpo: a run names its DUMP and BDUMP directories under the tag "
+          "of tadah hpo",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("archive_lines");
+    write_inputs(stage());
+    fs::create_directory("best_pots");
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    int status = -1;
+    std::string out;
+    {
+        CaptureCout capture;
+        status = solvers_test::run_search(ctx);
+        out = capture.text.str();
+    }
+    INFO(out);
+    REQUIRE(status == 0);
+    REQUIRE(fs::is_directory("pots"));
+    const auto lines_equal = [&](const std::string& line) {
+        std::size_t n = 0;
+        std::istringstream in(out);
+        for (std::string l; std::getline(in, l);)
+            if (l == line) ++n;
+        return n;
+    };
+    CHECK(lines_equal("[stage 2] DUMP directory 'pots' created") == 1u);
+    CHECK(lines_equal("[stage 2] BDUMP directory 'best_pots' already "
+                      "exists") == 1u);
+    CHECK_FALSE(contains("\n" + out, "\nDirectory "));
+}
+
+/* Pins: a check that stops at a startup error after the run's startup has
+ * warned writes those WARNING and HINT lines to standard error before the
+ * error propagates, as a run has them in its journal: for a setup without
+ * WORKERS whose residual OpenMP width is 2, refused by the pre-flight audit
+ * (AUDIT error, RCUT2B 1), standard error reads "tadah hpo --check: the
+ * startup checks stopped at the error below.", then "Warnings and hints,
+ * which a run writes to its journal (train.log):" and "  WARNING  WORKERS
+ * is not set: ...", and run_nfp() throws the audit's error.
+ * Before the change: nothing was written (the check dropped every journal
+ * line of its startup). */
+TEST_CASE("hpo --check: the startup warnings before an error are written "
+          "to standard error",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("warnings_error");
+    write_inputs(stage());
+    const ResidualOmpWidth omp(2);
+    REQUIRE(omp.width() == 2);
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    ctx.remove("RCUT2B");
+    ctx.add("RCUT2B", 1.0);
+    ctx.add("AUDIT", "error");
+    ctx.add("CHECK", "true");
+    std::string error, err;
+    {
+        CaptureCerr capture;
+        error = error_of([&] { return solvers_test::run_search(ctx); });
+        err = capture.text.str();
+    }
+    INFO("error: " << error << "\nstandard error:\n" << err);
+    CHECK(contains(error, "AUDIT error: 1 FAIL finding(s) stop the run:"));
+    CHECK(contains(err, "tadah hpo --check: the startup checks stopped at "
+                        "the error below.\nWarnings and hints, which a run "
+                        "writes to its journal (train.log):\n"));
+    CHECK(contains(err, "\n  WARNING  WORKERS is not set: one worker runs the "
+                        "work of the evaluations"));
+}
+
+namespace {
+
+/* OMP_NUM_THREADS of the environment at @p value (unset for nullptr) while
+ * it lives, restored after. */
+struct OmpEnv {
+    std::optional<std::string> old;
+    explicit OmpEnv(const char* value)
+    {
+        if (const char* e = std::getenv("OMP_NUM_THREADS")) old = e;
+        if (value) ::setenv("OMP_NUM_THREADS", value, 1);
+        else       ::unsetenv("OMP_NUM_THREADS");
+    }
+    ~OmpEnv()
+    {
+        if (old) ::setenv("OMP_NUM_THREADS", old->c_str(), 1);
+        else     ::unsetenv("OMP_NUM_THREADS");
+    }
+    OmpEnv(const OmpEnv&) = delete;
+    OmpEnv& operator=(const OmpEnv&) = delete;
+};
+
+}  // namespace
+
+/* Pins: the startup of a run without THREADS whose OpenMP width is 3
+ * names OMP_NUM_THREADS as the environment gives it: unset, "OMP_NUM_THREADS
+ * (unset: OpenMP takes 3 threads)", in the journal's THREADS line ("...
+ * OMP_NUM_THREADS (unset: OpenMP takes 3 threads) sets the threads of the
+ * OpenMP parts only ...") and in its WARNING; set to 3, "OMP_NUM_THREADS=3".
+ * The WARNING names where THREADS goes, which is the STRATEGY-level
+ * optimiser's block, an OPTIMIZER block without STRATEGY as well: "THREADS
+ * <n> for the STRATEGY-level optimiser (in its OPTIMIZER or STRATEGY block)
+ * gives n workers", for a file with a STRATEGY block and one without.
+ * Before the fix: an unset OMP_NUM_THREADS was printed as
+ * "OMP_NUM_THREADS=3", the width OpenMP took, as if the variable said so
+ * (OMP_NUM_THREADS=40 on a machine of 40 threads), and the WARNING said
+ * "THREADS <n> in the STRATEGY block gives n workers", of a block a file
+ * need not have: the unset and the block checks fail. */
+TEST_CASE("hpo: the THREADS line and WARNING say whether OMP_NUM_THREADS is "
+          "set and where THREADS goes",
+          "[solvers][nfp_check][threads]")
+{
+    /* This case is about the OPTIMIZER and STRATEGY blocks of today's
+     * target file, where THREADS goes: its files keep that form. */
+    const std::string plain_optimizer =
+        "OPTIMIZER\n  LIB NLOPT\n  ALGO LN_SBPLX\n  MAXEVAL 5\n"
+        "ENDOPTIMIZER\n";
+    const std::string where =
+        "does not change that, and THREADS <n> for the STRATEGY-level "
+        "optimiser (in its OPTIMIZER or STRATEGY block) gives n workers";
+    struct Case { const char* env; std::string optimizer; std::string omp; };
+    for (const Case& c : std::vector<Case>{
+             {nullptr, kOptimizer, "OMP_NUM_THREADS (unset: OpenMP takes 3 "
+                                   "threads)"},
+             {nullptr, plain_optimizer, "OMP_NUM_THREADS (unset: OpenMP "
+                                        "takes 3 threads)"},
+             {"3", kOptimizer, "OMP_NUM_THREADS=3"}}) {
+        INFO("OMP_NUM_THREADS " << (c.env ? c.env : "unset") << "\n"
+                                << c.optimizer);
+        fresh_process_state();
+        ScratchDir sd("threads_omp");
+        write_inputs(c.optimizer + kRootLines);
+        const OmpEnv env(c.env);
+        const ResidualOmpWidth omp(3);
+        REQUIRE(omp.width() == 3);
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        int status = -1;
+        {
+            CaptureCout quiet;
+            status = solvers_test::run_search(ctx);
+        }
+        REQUIRE(status == 0);
+        std::ifstream in(sd.dir / "train.log");
+        std::ostringstream journal;
+        journal << in.rdbuf();
+        const std::string text = journal.str();
+        INFO(text);
+        CHECK(contains(text, "the training and prediction of the "
+                             "potential); " + c.omp + " sets the threads of "
+                             "the OpenMP parts only"));
+        CHECK(contains(text, "prediction of the potential); " + c.omp + " " +
+                                 where));
+    }
+}
+
+/* Pins: for a file with a SOLVER block, which refuses THREADS inside it,
+ * the WARNING names what the file takes, "WORKERS is not set: ... and
+ * WORKERS <n> directly in FITMODE gives n workers", and not
+ * THREADS; the WARNING of a file with an OPTIMIZER block is the case
+ * above.
+ * Before the fix: it named THREADS <n> in an OPTIMIZER or STRATEGY block,
+ * a line the file refuses; before the wording of tadah train, WORKERS <n>
+ * "at the top level of the file", which FITMODE refuses. */
+TEST_CASE("hpo: the WARNING of a file with a SOLVER block names WORKERS",
+          "[solvers][nfp_check][threads]")
+{
+    fresh_process_state();
+    ScratchDir sd("threads_solver");
+    write_inputs(stage());
+    const OmpEnv env("3");
+    const ResidualOmpWidth omp(3);
+    REQUIRE(omp.width() == 3);
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    int status = -1;
+    {
+        CaptureCout quiet;
+        status = solvers_test::run_search(ctx);
+    }
+    REQUIRE(status == 0);
+    std::ifstream in(sd.dir / "train.log");
+    std::ostringstream journal;
+    journal << in.rdbuf();
+    const std::string text = journal.str();
+    INFO(text);
+    CHECK(contains(text, "WORKERS is not set: one worker runs the work of "
+                         "the evaluations (the LAMMPS scripts and the "
+                         "training and prediction of the potential); "
+                         "OMP_NUM_THREADS=3 does not change that, and "
+                         "WORKERS <n> directly in FITMODE gives n "
+                         "workers"));
+    CHECK_FALSE(contains(text, "THREADS is not set"));
+}
+
+namespace {
+
+/* The permissions of @p dir at read and search alone while it lives (the
+ * owner's), restored to the owner's all after. */
+struct ReadOnlyDir {
+    fs::path dir;
+    explicit ReadOnlyDir(fs::path d) : dir(std::move(d))
+    {
+        fs::permissions(dir, fs::perms::owner_read | fs::perms::owner_exec);
+    }
+    ~ReadOnlyDir()
+    {
+        std::error_code ec;
+        fs::permissions(dir, fs::perms::owner_all, ec);
+    }
+    ReadOnlyDir(const ReadOnlyDir&) = delete;
+    ReadOnlyDir& operator=(const ReadOnlyDir&) = delete;
+};
+
+/* The names of the entries of @p dir whose name starts with @p prefix. */
+std::size_t count_prefixed(const fs::path& dir, const std::string& prefix)
+{
+    std::size_t n = 0;
+    for (const auto& e : fs::directory_iterator(dir))
+        if (e.path().filename().string().rfind(prefix, 0) == 0) ++n;
+    return n;
+}
+
+}  // namespace
+
+/* Pins: a working directory the run cannot write into (read and search
+ * permission only) stops the check and the run with one message, before
+ * the journal and before any data is loaded: "the working directory
+ * '<dir>' is not writable: tadah train writes its journal (train.log), its
+ * result files and best_pot.tadah there", and nothing is created -- no
+ * file in the working directory, and no DUMP directory elsewhere (the
+ * target file names one in a writable directory).
+ * Before the change: the check passed (status 0), and the run stopped at
+ * the lock of best_pot.tadah ("cannot open durable-best lock
+ * 'best_pot.tadah.lock': Permission denied") after it had created its
+ * DUMP directory. Skipped as root, whose writes no permission stops. */
+TEST_CASE("hpo --check: a working directory the run cannot write into "
+          "stops the check and the run alike",
+          "[solvers][nfp_check]")
+{
+    if (::geteuid() == 0)
+        TADAH_SKIP("running as root: file permissions are not enforced");
+    fresh_process_state();
+    ScratchDir sd("read_only");
+    const fs::path elsewhere = sd.dir / "elsewhere";
+    fs::create_directories(elsewhere);
+    const fs::path work = sd.dir / "work";
+    fs::create_directories(work);
+    fs::current_path(work);
+    write_inputs(stage("DUMP 1 " + (elsewhere / "pots").string() + "\n"));
+    const auto before = entries(sd.dir);
+    std::string check_error, run_error;
+    {
+        const ReadOnlyDir ro(work);
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            ctx.add("CHECK", "true");
+            check_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        fresh_process_state();
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            run_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+    }
+    fs::current_path(sd.dir);
+    INFO("run: " << run_error << "\ncheck: " << check_error);
+    CHECK(contains(run_error, "the working directory '" +
+                                  fs::canonical(work).string() +
+                                  "' is not writable: tadah train writes its "
+                                  "journal (train.log), its result files "
+                                  "and best_pot.tadah there"));
+    CHECK(check_error == run_error);
+    CHECK(entries(sd.dir) == before);
+    CHECK_FALSE(fs::exists(elsewhere / "pots"));
+}
+
+/* Pins: the run creates its DUMP and BDUMP directories once it has prepared
+ * the publication of its potential, just before its first evaluation; it
+ * takes no lock of best_pot.tadah before then. A run whose lock cannot be
+ * opened (an injected EACCES at durable.lock_open, a local filesystem)
+ * evaluates, and stops with that error ("cannot open durable-best lock
+ * 'best_pot.tadah.lock'") at its first publication, the directories
+ * created.
+ * Reversed on purpose: the run removed best_pot.tadah under its lock before
+ * its first evaluation, so it stopped there, and left neither pots/ nor
+ * best_pots/ behind.
+ * Before the first change: the run created both directories before it
+ * prepared best_pot.tadah, and left them behind. */
+TEST_CASE("hpo --check: a run that stops at the lock of best_pot.tadah "
+          "stops at its first publication",
+          "[solvers][nfp_check]")
+{
+    fresh_process_state();
+    ScratchDir sd("lock_stop");
+    write_inputs(stage());
+    std::string run_error;
+    {
+        tadah::solvers::io::testing::ScopedNetworkFs local(false);
+        tadah::solvers::io::testing::ScopedFaults faults(
+            "durable.lock_open,EACCES,always");
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        run_error = error_of([&] { return solvers_test::run_search(ctx); });
+    }
+    INFO("run: " << run_error);
+    CHECK(contains(run_error, "durable-best lock"));
+    CHECK(fs::exists("train.log"));
+    CHECK(fs::is_directory("pots"));
+    CHECK(fs::is_directory("best_pots"));
+    CHECK_FALSE(fs::exists("best_pot.tadah"));
+}
+
+/* Pins: a DUMP directory inside the BDUMP directory, or the reverse, is
+ * accepted by the check and by the run, in either order of the lines, and
+ * the run creates the outer directory first and writes into both: for
+ * "DUMP 1 archive" with "BDUMP 1 archive/best", and for "BDUMP 1 archive"
+ * before "DUMP 1 archive/all", the check returns 0 and creates nothing, and
+ * the run returns 0 with archives pot_<n>.tadah in the DUMP directory and
+ * best_pot_<n>.tadah in the BDUMP directory.
+ * Before the change: the inner directory's line was refused ("the
+ * directory 'archive' does not exist"), by the check and the run alike. */
+TEST_CASE("hpo --check: a DUMP directory inside the BDUMP directory, or the "
+          "reverse, is accepted and written into",
+          "[solvers][nfp_check]")
+{
+    struct Layout {
+        const char* name;
+        std::string lines;
+        const char* dump;
+        const char* bdump;
+    };
+    const std::vector<Layout> layouts = {
+        {"DUMP outer", "DUMP 1 archive\nBDUMP 1 archive/best\n", "archive",
+         "archive/best"},
+        {"BDUMP outer, first", "BDUMP 1 archive\nDUMP 1 archive/all\n",
+         "archive/all", "archive"},
+    };
+    for (const Layout& l : layouts) {
+        INFO(l.name);
+        fresh_process_state();
+        ScratchDir sd("nested");
+        write_inputs(stage_file(l.lines, "FIT CGRID2B (1) 0.1 0.9\n"));
+        const auto before = entries(sd.dir);
+        std::string check_error;
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            ctx.add("CHECK", "true");
+            check_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        INFO("check: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(entries(sd.dir) == before);
+        fresh_process_state();
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        int status = -1;
+        std::string run_error;
+        {
+            CaptureCout quiet;
+            try {
+                status = solvers_test::run_search(ctx);
+            } catch (const std::exception& e) {
+                run_error = e.what();
+            }
+        }
+        INFO("run: " << run_error);
+        REQUIRE(status == 0);
+        REQUIRE(fs::is_directory(l.dump));
+        REQUIRE(fs::is_directory(l.bdump));
+        CHECK(count_prefixed(l.dump, "pot_") >= 1u);
+        CHECK(count_prefixed(l.bdump, "best_pot_") >= 1u);
+    }
+}
+
+namespace {
+
+/* Owner read permission alone for the file @p path. */
+void read_only_file(const fs::path& path)
+{
+    fs::permissions(path, fs::perms::owner_read);
+}
+
+/* What the check and the run of the setup in the working directory throw
+ * ("" when one returns), in that order; each starts as a new process
+ * would. @p edit changes the training configuration of both. */
+std::pair<std::string, std::string> check_and_run_errors(
+    const std::function<void(tadah::core::Context&)>& edit = {})
+{
+    std::pair<std::string, std::string> errors;
+    fresh_process_state();
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        if (edit) edit(ctx);
+        ctx.add("CHECK", "true");
+        errors.first = error_of([&] { return solvers_test::run_search(ctx); });
+    }
+    fresh_process_state();
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        if (edit) edit(ctx);
+        errors.second = error_of([&] { return solvers_test::run_search(ctx); });
+    }
+    return errors;
+}
+
+/* "'<file>' in the working directory '<cwd>' " */
+std::string in_working_directory(const std::string& file)
+{
+    return "'" + file + "' in the working directory '" +
+           fs::current_path().string() + "' ";
+}
+
+/* "cannot be opened: <text> ", <text> being what the C library says for
+ * the error number @p error, from the call the program takes it from
+ * (std::strerror). The texts are the library's own: for ELOOP glibc says
+ * "Too many levels of symbolic links" and musl "Symbolic link loop". The
+ * four test cases that expect such a text carry the tag [error_text]; the
+ * CTest entry solvers_check_other_error_texts runs them with a C library that
+ * has other texts (other_c_library.c). */
+std::string cannot_be_opened(int error)
+{
+    return std::string("cannot be opened: ") + std::strerror(error) + " ";
+}
+
+}  // namespace
+
+/* Pins: an existing output file of the run is opened as the run opens it
+ * (to write, the lock to read and write), without creating or truncating
+ * it, and one the run cannot open -- stage2_loss.tadah, train.log and
+ * best_pot.tadah.lock with owner read permission alone, and
+ * best_pot.tadah.lock with owner write permission alone -- stops the check
+ * and the run with one message, the open's own error, before the journal
+ * and before any data is loaded: "'stage2_loss.tadah' in the working directory
+ * '<dir>' cannot be opened: Permission denied (tadah train rewrites it)"
+ * (the same for train.log), "'best_pot.tadah.lock' ... cannot be opened:
+ * Permission denied (tadah train opens it to lock best_pot.tadah)"; the run
+ * writes no train.log (the one that exists keeps its line) and no
+ * search-space file, and the working directory is as it was.
+ * Before the open: the messages read "is not writable: tadah hpo rewrites
+ * it", and a write-only lock, which the run cannot open to read, passed
+ * the check (the run stopped at it after writing its journal).
+ * Before the change: the result files and the lock were checked after the
+ * journal was opened (the run wrote train.log, its error in it), and the
+ * lock's message said "tadah hpo rewrites it". Before the output files were
+ * checked at all: the check passed, and the run lost the rows of stage2_loss.tadah
+ * or stopped at the lock. Skipped as root, whose writes no permission
+ * stops. */
+TEST_CASE("hpo --check: an output file the run cannot write stops the "
+          "check and the run alike, before the journal",
+          "[solvers][nfp_check][error_text]")
+{
+    if (::geteuid() == 0)
+        TADAH_SKIP("running as root: file permissions are not enforced");
+    struct Case {
+        const char* file;
+        fs::perms perms;
+        const char* says;
+    };
+    const std::string denied = cannot_be_opened(EACCES);
+    const std::vector<Case> cases = {
+        {"stage2_loss.tadah", fs::perms::owner_read,
+         "(tadah train rewrites it)"},
+        {"train.log", fs::perms::owner_read, "(tadah train rewrites it)"},
+        {"best_pot.tadah.lock", fs::perms::owner_read,
+         "(tadah train opens it to lock best_pot.tadah)"},
+        {"best_pot.tadah.lock", fs::perms::owner_write,
+         "(tadah train opens it to lock best_pot.tadah)"},
+    };
+    for (const Case& c : cases) {
+        INFO("file: " << c.file << ", owner "
+                      << (c.perms == fs::perms::owner_read ? "read" : "write")
+                      << " permission alone");
+        ScratchDir sd("read_only_output");
+        write_inputs(stage());
+        std::ofstream(c.file) << "kept\n";
+        fs::permissions(c.file, c.perms);
+        const auto before = entries(sd.dir);
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory(c.file) + denied + c.says);
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+        CHECK_FALSE(fs::exists("stage2_bounds.tsv"));
+        fs::permissions(c.file, fs::perms::owner_read);
+        std::ifstream in(c.file);
+        std::string line;
+        std::getline(in, line);
+        CHECK(line == "kept");
+        if (std::string(c.file) != "train.log")
+            CHECK_FALSE(fs::exists("train.log"));
+    }
+}
+
+/* Pins: the files the run writes through (here stage2_loss.tadah) are checked
+ * where the operating system puts them, every symbolic link followed, and
+ * best_pot.tadah, which the run replaces, by its own name:
+ *   - a directory named best_pot.tadah stops the check and the run with
+ *     one message, before the journal: "'best_pot.tadah' in the working
+ *     directory '<dir>' is a directory: tadah train writes a file of that
+ *     name";
+ *   - stage2_loss.tadah a symbolic link into a directory that does not exist
+ *     (nowhere/loss), directly or through a second link (chain ->
+ *     nowhere/loss), stops both: "'stage2_loss.tadah' in the working directory
+ *     '<dir>' is a symbolic link to '<dir>/nowhere/loss', which cannot be
+ *     created: the directory '<dir>/nowhere' does not exist";
+ *   - stage2_loss.tadah in a loop of links (stage2_loss.tadah -> loop -> stage2_loss.tadah)
+ *     stops both with the open's own error, ELOOP, in the C library's
+ *     words: "... cannot be opened: Too many levels of symbolic links
+ *     (tadah train rewrites it)" with glibc;
+ *   - stage2_loss.tadah a link to a name that ends in '/' (lost/) stops both: a
+ *     file cannot be created there ("... is a symbolic link to
+ *     '<dir>/lost', which cannot be created: a file name cannot end in '/'
+ *     or '/.'");
+ *   - stage2_loss.tadah a link to a file not yet created in a directory that
+ *     exists, directly (out/loss) or through a second link (chain ->
+ *     out/loss), is accepted: the run creates out/loss through the links
+ *     and writes its rows there;
+ *   - best_pot.tadah with owner read permission alone, a link into a
+ *     directory that does not exist and a link to a directory are
+ *     accepted: the run replaces the name with a regular file (no longer
+ *     "old"; the link's target is left as it was).
+ * Before the change: a chain was followed one link only (accepted into a
+ * missing directory: the run lost every row of stage2_loss.tadah), a loop was
+ * refused as not writable, and best_pot.tadah was checked through its link
+ * (both links refused, though the run replaces them).
+ * The text of an error number is the C library's: the expectation takes
+ * it from std::strerror, as the program does (cannot_be_opened()).
+ * Before the fix: the loop's message was expected in glibc's words, and
+ * the case failed with another C library: with musl ("... cannot be
+ * opened: Symbolic link loop (tadah train rewrites it)") and in the entry
+ * solvers_check_other_error_texts ("... cannot be opened: error 40 in the
+ * words of another C library (tadah train rewrites it)"). */
+TEST_CASE("hpo --check: best_pot.tadah as a directory and the symbolic "
+          "links of the output files",
+          "[solvers][nfp_check][error_text]")
+{
+    {
+        INFO("best_pot.tadah is a directory");
+        ScratchDir sd("best_pot_directory");
+        write_inputs(stage());
+        fs::create_directories("best_pot.tadah");
+        const auto before = entries(sd.dir);
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory("best_pot.tadah") +
+                               "is a directory: tadah train writes a file of "
+                               "that name");
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+    }
+    {
+        for (const bool chain : {false, true}) {
+            INFO("stage2_loss.tadah links into a directory that does not exist"
+                 << (chain ? ", through a second link" : ""));
+            ScratchDir sd("dangling_result");
+            write_inputs(stage());
+            if (chain) {
+                fs::create_symlink("nowhere/loss", "chain");
+                fs::create_symlink("chain", "stage2_loss.tadah");
+            } else {
+                fs::create_symlink("nowhere/loss", "stage2_loss.tadah");
+            }
+            const auto before = entries(sd.dir);
+            const auto [check_error, run_error] = check_and_run_errors();
+            INFO("run: " << run_error << "\ncheck: " << check_error);
+            const std::string cwd = fs::current_path().string();
+            CHECK(run_error == in_working_directory("stage2_loss.tadah") +
+                                   "is a symbolic link to '" + cwd +
+                                   "/nowhere/loss', which cannot be created: "
+                                   "the directory '" + cwd +
+                                   "/nowhere' does not exist");
+            CHECK(check_error == run_error);
+            CHECK(entries(sd.dir) == before);
+        }
+    }
+    {
+        INFO("stage2_loss.tadah in a loop of links");
+        if (other_c_library("strerror")) {
+            REQUIRE(other_c_library_loaded());
+            REQUIRE(std::string(std::strerror(ELOOP)) ==
+                    "error " + std::to_string(ELOOP) +
+                        " in the words of another C library");
+        }
+        ScratchDir sd("loop_result");
+        write_inputs(stage());
+        fs::create_symlink("stage2_loss.tadah", "loop");
+        fs::create_symlink("loop", "stage2_loss.tadah");
+        const auto before = entries(sd.dir);
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory("stage2_loss.tadah") +
+                               cannot_be_opened(ELOOP) +
+                               "(tadah train rewrites it)");
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+    }
+    {
+        INFO("stage2_loss.tadah links to a name that ends in '/'");
+        ScratchDir sd("slash_result");
+        write_inputs(stage());
+        fs::create_symlink("lost/", "stage2_loss.tadah");
+        const auto before = entries(sd.dir);
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory("stage2_loss.tadah") +
+                               "is a symbolic link to '" +
+                               fs::current_path().string() +
+                               "/lost', which cannot be created: a file name "
+                               "cannot end in '/' or '/.'");
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+    }
+    for (const bool chain : {false, true}) {
+        INFO("stage2_loss.tadah links to a file not yet created"
+             << (chain ? ", through a second link" : ""));
+        ScratchDir sd("link_result");
+        write_inputs(stage());
+        fs::create_directories("out");
+        if (chain) {
+            fs::create_symlink("out/loss", "chain");
+            fs::create_symlink("chain", "stage2_loss.tadah");
+        } else {
+            fs::create_symlink("out/loss", "stage2_loss.tadah");
+        }
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(run_error.empty());
+        REQUIRE(fs::exists("out/loss"));
+        CHECK(fs::file_size("out/loss") > 0u);
+    }
+    for (const char* target : {"nowhere/best", "a_directory"}) {
+        INFO("best_pot.tadah links to " << target);
+        ScratchDir sd("link_best");
+        write_inputs(stage());
+        fs::create_directories("a_directory");
+        fs::create_symlink(target, "best_pot.tadah");
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(run_error.empty());
+        CHECK(fs::is_regular_file(fs::symlink_status("best_pot.tadah")));
+        CHECK(fs::is_empty("a_directory"));
+        CHECK_FALSE(fs::exists("nowhere"));
+    }
+    {
+        INFO("best_pot.tadah with owner read permission alone");
+        ScratchDir sd("read_only_best");
+        write_inputs(stage());
+        std::ofstream("best_pot.tadah") << "old\n";
+        read_only_file("best_pot.tadah");
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(run_error.empty());
+        std::ifstream in("best_pot.tadah");
+        std::string line;
+        std::getline(in, line);
+        CHECK(line != "old");
+    }
+}
+
+/* Pins: stage2_bounds.fit, which the run writes only when a box of
+ * the search space comes from an AUTO rule, is checked only then: with
+ * explicit boxes alone a read-only one (owner read permission) is
+ * accepted -- the check passes, the run returns 0 and leaves it as it was
+ * ("# stale") --, and with an AUTO box (OPTIM SGRID2B (2) AUTO) the check
+ * and the run refuse it with one message, "'stage2_bounds.fit' in the
+ * working directory '<dir>' cannot be opened: Permission denied (tadah train
+ * rewrites it)".
+ * Before the change: it was refused whatever the boxes (main ran with
+ * explicit boxes and left it alone). Skipped as root, whose writes no
+ * permission stops. */
+TEST_CASE("hpo --check: stage2_bounds.fit is checked only when a box "
+          "comes from an AUTO rule",
+          "[solvers][nfp_check][error_text]")
+{
+    if (::geteuid() == 0)
+        TADAH_SKIP("running as root: file permissions are not enforced");
+    {
+        INFO("explicit boxes");
+        ScratchDir sd("resolved_explicit");
+        write_inputs(stage());
+        std::ofstream("stage2_bounds.fit") << "# stale\n";
+        read_only_file("stage2_bounds.fit");
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(run_error.empty());
+        std::ifstream in("stage2_bounds.fit");
+        std::string line;
+        std::getline(in, line);
+        CHECK(line == "# stale");
+    }
+    {
+        INFO("an AUTO box");
+        ScratchDir sd("resolved_auto");
+        write_inputs(stage_file(
+            "", "FIT CGRID2B (1) 0.1 0.9\nFIT SGRID2B (2) AUTO\n"));
+        std::ofstream("stage2_bounds.fit") << "# stale\n";
+        read_only_file("stage2_bounds.fit");
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory("stage2_bounds.fit") +
+                               cannot_be_opened(EACCES) +
+                               "(tadah train rewrites it)");
+        CHECK(check_error == run_error);
+    }
+}
+
+/* Pins the agreement of the ranks on a startup step that one rank can fail
+ * alone (its rank-suffixed train.log.r1, stage2_loss.tadah.r1 or
+ * best_pot.tadah.r1.lock): agreed_startup_error(), the error each rank
+ * throws once the ranks' failure flags are combined, is the rank's own
+ * error where the step failed on it, "the check of the output files failed
+ * on another MPI rank" where it failed on another rank alone, and "" (no
+ * error) where it failed on no rank; run_on_every_rank() of a step that
+ * throws throws its message (a serial run is one rank), and of a step that
+ * does not, nothing. What the agreement prevents -- a rank waiting in a
+ * later collective for a peer that stopped -- needs the MPI build
+ * (TADAH_SOLVERS_MPI) and several ranks.
+ * Before the change: the steps had no agreement; neither function existed
+ * (the case does not compile). */
+TEST_CASE("hpo --check: the ranks agree on a startup step one rank fails",
+          "[solvers][nfp_check][mpi_agreement]")
+{
+    using tadah::solvers::agreed_startup_error;
+    const std::string what = "the check of the output files";
+    CHECK(agreed_startup_error("stage2_loss.tadah.r1 is not writable", true, what) ==
+          "stage2_loss.tadah.r1 is not writable");
+    CHECK(agreed_startup_error("", true, what) ==
+          "the check of the output files failed on another MPI rank");
+    CHECK(agreed_startup_error("", false, what).empty());
+
+    std::string thrown;
+    try {
+        tadah::solvers::run_on_every_rank(what, [] {
+            throw std::runtime_error("stage2_loss.tadah is not writable");
+        });
+    } catch (const std::exception& e) {
+        thrown = e.what();
+    }
+    CHECK(thrown == "stage2_loss.tadah is not writable");
+    CHECK_NOTHROW(tadah::solvers::run_on_every_rank(what, [] {}));
+}
+
+/* Pins: an output file that is a named pipe is not opened by the check,
+ * which would end the stream of its reader, and the run writes into it as
+ * into a file: with train.log a FIFO and a reader waiting on it (a
+ * thread of this process), a child process (this test binary, the hidden
+ * case below) makes the check, then the run, of a valid setup; both
+ * return 0, and the reader receives the run's journal ("Run Journal"), not
+ * an end of file at the check. A regression that hangs is ended after
+ * 120 s and fails.
+ * Before the change: the check opened and closed the FIFO's write end, so
+ * the reader got an end of file and left, and the run's own open of the
+ * journal could not complete (the run was refused, or blocked). */
+TEST_CASE("hpo --check: a named pipe as train.log is not opened by the "
+          "check, and the run writes its journal into it",
+          "[solvers][nfp_check]")
+{
+    ScratchDir sd("fifo_journal");
+    write_inputs(stage());
+    REQUIRE(::mkfifo("train.log", 0600) == 0);
+    std::string journal;
+    std::atomic<bool> read_done{false};
+    std::thread reader([&] {
+        std::ifstream in("train.log");  // waits for a writer
+        std::ostringstream text;
+        text << in.rdbuf();
+        journal = text.str();
+        read_done = true;
+    });
+    const fs::path out = sd.dir / "child.out";
+    std::cout.flush();
+    std::fflush(nullptr);
+    const pid_t child = ::fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        std::FILE* f = std::freopen(out.c_str(), "w", stdout);
+        (void)f;
+        ::dup2(::fileno(stdout), 2);
+        ::execl("/proc/self/exe", "test_solvers", "[.nfp_check_fifo_child]",
+                static_cast<char*>(nullptr));
+        ::_exit(127);
+    }
+    int status = 0;
+    bool finished = false;
+    const auto deadline =
+        std::chrono::steady_clock::now() + std::chrono::seconds(120);
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (::waitpid(child, &status, WNOHANG) == child) {
+            finished = true;
+            break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    if (!finished) {
+        ::kill(child, SIGKILL);
+        ::waitpid(child, &status, 0);
+    }
+    if (!read_done) {
+        /* End the reader's wait: a writer that closes at once. */
+        const int fd = ::open("train.log", O_WRONLY | O_NONBLOCK);
+        if (fd >= 0) ::close(fd);
+    }
+    reader.join();
+    std::ifstream child_out(out);
+    std::ostringstream child_text;
+    child_text << child_out.rdbuf();
+    INFO("child:\n" << child_text.str() << "\njournal:\n" << journal);
+    CHECK(finished);
+    CHECK(WIFEXITED(status));
+    CHECK(WEXITSTATUS(status) == 0);
+    CHECK(contains(journal, "Run Journal"));
+}
+
+/* The child of the case above: in the working directory it inherits, the
+ * check and then the run of the setup there; each must return 0. */
+TEST_CASE("hpo --check: the check and the run of a setup whose journal is a "
+          "named pipe", "[.nfp_check_fifo_child]")
+{
+    fresh_process_state();
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        ctx.add("CHECK", "true");
+        CaptureCout quiet;
+        REQUIRE(solvers_test::run_search(ctx) == 0);
+    }
+    fresh_process_state();
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        CaptureCout quiet;
+        REQUIRE(solvers_test::run_search(ctx) == 0);
+    }
+}
+
+namespace {
+
+/* A Unix socket bound at @p name (the socket file stays once the socket
+ * is closed). */
+void make_socket_file(const std::string& name)
+{
+    const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
+    REQUIRE(fd >= 0);
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    REQUIRE(name.size() < sizeof(addr.sun_path));
+    std::copy(name.begin(), name.end(), addr.sun_path);
+    const int bound =
+        ::bind(fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
+    ::close(fd);
+    REQUIRE(bound == 0);
+}
+
+}  // namespace
+
+/* Pins: the special files among the output files are checked as the run
+ * will use them:
+ *   - a socket as best_pot.tadah.lock or stage2_loss.tadah stops the check and the
+ *     run alike, the run's open failing with ENXIO: "'best_pot.tadah.lock'
+ *     in the working directory '<dir>' cannot be opened: No such device or
+ *     address (tadah train opens it to lock best_pot.tadah)", "'stage2_loss.tadah'
+ *     ... cannot be opened: No such device or address (tadah train rewrites
+ *     it)";
+ *   - a named pipe as stage2_loss.tadah, a file the run reopens for each row it
+ *     writes, stops both: "'stage2_loss.tadah' ... is a named pipe: tadah train
+ *     reopens the file for each row it writes, and a pipe would block it"
+ *     (the run is made only once the check has refused it: a run that took
+ *     the pipe would wait for ever);
+ *   - stage2_loss.tadah a symbolic link to /dev/null, a device the run can open,
+ *     is accepted: the check passes and the run returns 0.
+ * (A named pipe as train.log, which the run opens once, is accepted: the
+ * case above.)
+ * Before the change: a socket and a named pipe passed the check (their
+ * permission alone was checked); the run then stopped at the lock socket
+ * or wrote no history, and waited for ever on the pipe. */
+TEST_CASE("hpo --check: sockets, named pipes and devices among the output "
+          "files", "[solvers][nfp_check][error_text]")
+{
+    const std::string nxio = cannot_be_opened(ENXIO);
+    struct Case {
+        const char* file;
+        const char* purpose;
+    };
+    for (const Case& c :
+         {Case{"best_pot.tadah.lock",
+               "(tadah train opens it to lock best_pot.tadah)"},
+          Case{"stage2_loss.tadah", "(tadah train rewrites it)"}}) {
+        INFO("a socket as " << c.file);
+        ScratchDir sd("socket_output");
+        write_inputs(stage());
+        make_socket_file(c.file);
+        const auto before = entries(sd.dir);
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(run_error == in_working_directory(c.file) + nxio + c.purpose);
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+    }
+    {
+        INFO("a named pipe as stage2_loss.tadah");
+        ScratchDir sd("fifo_result");
+        write_inputs(stage());
+        REQUIRE(::mkfifo("stage2_loss.tadah", 0600) == 0);
+        const auto before = entries(sd.dir);
+        std::string check_error, run_error;
+        fresh_process_state();
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            ctx.add("CHECK", "true");
+            check_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        INFO("check: " << check_error);
+        REQUIRE_FALSE(check_error.empty());
+        fresh_process_state();
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            run_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        INFO("run: " << run_error);
+        CHECK(run_error == in_working_directory("stage2_loss.tadah") +
+                               "is a named pipe: tadah train reopens the file "
+                               "for each row it writes, and a pipe would "
+                               "block it");
+        CHECK(check_error == run_error);
+        CHECK(entries(sd.dir) == before);
+    }
+    {
+        INFO("stage2_loss.tadah a link to /dev/null");
+        ScratchDir sd("dev_null_result");
+        write_inputs(stage());
+        fs::create_symlink("/dev/null", "stage2_loss.tadah");
+        const auto [check_error, run_error] = check_and_run_errors();
+        INFO("run: " << run_error << "\ncheck: " << check_error);
+        CHECK(check_error.empty());
+        CHECK(run_error.empty());
+    }
+}
+
+/* Pins: tadah hpo hands the critical-OPTIM audit the entries its OPTIM
+ * lines search (NFPTargets::optimap's opt flags), so a joined line is
+ * judged by each descriptor's own entries: for TYPE2B D2_mJoin of two D2_BP
+ * (RCUT2B 5 5) under AUDIT warn, OPTIM RCUT2B (1) and OPTIM SGRID2B (2),
+ * the check prints the warning "RCUT2B (2) is a critical parameter that no
+ * FIT line fits" for the second D2_BP, and none for RCUT2B (1), which the
+ * search holds.
+ * Before the fix: tadah hpo passed the key names, so OPTIM RCUT2B (1)
+ * counted as a search of the second descriptor's RCUT2B too: no warning. */
+TEST_CASE("hpo --check: the critical-OPTIM audit judges a joined line by "
+          "the entries the OPTIM lines search",
+          "[solvers][nfp_check][join]")
+{
+    fresh_process_state();
+    ScratchDir sd("audit_entries");
+    write_inputs(stage_file(
+        "", "FIT RCUT2B (1) 4.5 5.5\nFIT SGRID2B (2) 4.0 6.0\n"));
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    ctx.remove("TYPE2B");
+    ctx.add("TYPE2B", "D2_mJoin D2_BP 1 1 Ta Ta D2_BP 1 1 Ta Ta");
+    ctx.remove("RCTYPE2B");
+    ctx.add("RCTYPE2B", "Cut_Cos Cut_Cos");
+    ctx.remove("RCUT2B");
+    ctx.add("RCUT2B", "5.0 5.0");
+    ctx.add("AUDIT", "warn");
+    ctx.add("CHECK", "true");
+    /* The audit's findings are WARNING lines of core::Logger, which the
+     * tadah command line prints (its level) and a test binary does not (its
+     * level is ERROR). */
+    struct LoggerLevel {
+        tadah::core::LogLevel old = tadah::core::Logger::instance().getLogLevel();
+        LoggerLevel() {
+            tadah::core::Logger::instance().setLogLevel(
+                tadah::core::LogLevel::WARNING);
+        }
+        ~LoggerLevel() { tadah::core::Logger::instance().setLogLevel(old); }
+    } level;
+    std::string out;
+    int status = -1;
+    {
+        CaptureCout capture;
+        status = solvers_test::run_search(ctx);
+        out = capture.text.str();
+    }
+    INFO("output:\n" << out);
+    REQUIRE(status == 0);
+    const std::string fixed =
+        " is a critical parameter that no FIT line fits";
+    CHECK(contains(out, "D2_BP.RCUT2B: RCUT2B (2)" + fixed));
+    CHECK_FALSE(contains(out, "RCUT2B (1)" + fixed));
+}
+
+namespace {
+
+/* The training configuration of the fixture with a DM_Blip many-body term
+ * (TYPEMB DM_Blip 0 2 2 Ta Ta, CGRIDMB 2 3, SGRIDMB 1 1, Cut_Cos 5), whose
+ * analytical derivatives with respect to its parameters cover the energy
+ * rows only, and FORCE `force`. */
+tadah::core::Context with_dm_blip(tadah::core::Context c, bool force)
+{
+    for (const char* key : {"INITMB", "TYPEMB", "FORCE"}) c.remove(key);
+    c.add("INITMB", "true");
+    c.add("TYPEMB", "DM_Blip 0 2 2 Ta Ta");
+    c.add("CGRIDMB", "2.0 3.0");
+    c.add("SGRIDMB", "1.0 1.0");
+    c.add("FORCE", force ? "true" : "false");
+    return c;
+}
+
+/* The training configuration of the fixture with a DM_mRLR many-body term
+ * (TYPEMB DM_mRLR 0 2 2 2 2 Ta Ta, CGRIDMB 2.8 3.6, SGRIDMB 1 1.1,
+ * CEMBFUNC 1 2, SEMBFUNC 1 1, Cut_Cos 5), whose analytical derivative
+ * with respect to WATOM covers the energy rows only, and FORCE `force`. */
+tadah::core::Context with_dm_mrlr(tadah::core::Context c, bool force)
+{
+    for (const char* key : {"INITMB", "TYPEMB", "FORCE"}) c.remove(key);
+    c.add("INITMB", "true");
+    c.add("TYPEMB", "DM_mRLR 0 2 2 2 2 Ta Ta");
+    c.add("CGRIDMB", "2.8 3.6");
+    c.add("SGRIDMB", "1.0 1.1");
+    c.add("CEMBFUNC", "1.0 2.0");
+    c.add("SEMBFUNC", "1.0 1.0");
+    c.add("FORCE", force ? "true" : "false");
+    return c;
+}
+
+/* The OPTIMIZER block of a gradient search of NLOPT:LD_MMA with
+ * GRAD_STRATEGY `strategy`. */
+std::string gradient_block(const std::string& strategy)
+{
+    return "OPTIMIZER\n  STRATEGY\n    TYPE PLAIN\n    LIB NLOPT\n"
+           "    ALGO LD_MMA\n    MAXEVAL 4\n    GRAD_STRATEGY " + strategy +
+           "\n  ENDSTRATEGY\nENDOPTIMIZER\n";
+}
+
+/* gradient_block() as the SOLVER block of a stage, its GRADIENT
+ * @p gradient. */
+std::string gradient_solver(const std::string& gradient)
+{
+    return "SOLVER\n    LIB NLOPT\n    ALGO LD_MMA\n    MAXEVAL 4\n"
+           "    GRADIENT " + gradient + "\nENDSOLVER\n";
+}
+
+/* The rows of the result file `path` that are not its header ('#') or
+ * blank: one per evaluation. */
+std::size_t loss_rows(const fs::path& path)
+{
+    std::ifstream in(path);
+    std::size_t n = 0;
+    for (std::string l; std::getline(in, l);) {
+        const auto p = l.find_first_not_of(" \t");
+        if (p != std::string::npos && l[p] != '#') ++n;
+    }
+    return n;
+}
+
+/* The 1-based number of the first line of `text` that is `line`. */
+std::size_t line_number(const std::string& text, const std::string& line)
+{
+    std::istringstream in(text);
+    std::size_t n = 0;
+    for (std::string l; std::getline(in, l);) {
+        ++n;
+        if (l == line) return n;
+    }
+    return 0;
+}
+
+}  // namespace
+
+/* Pins: GRAD_STRATEGY ANALYTICAL needs an analytical derivative with
+ * respect to every search parameter, and a search parameter that the
+ * descriptors of the training configuration do not differentiate on the
+ * data -- the routing of the analytical gradient -- is refused by the check
+ * and by the run alike, before any evaluation, at the line that closes the
+ * SOLVER block, naming each such FIT line (as OPTIM), why, and HYBRID:
+ *   - FIT LAMBDA (1) (D2_BP, FORCE false): "the solver (the
+ *     STRATEGY-level optimiser before the wording of tadah train):
+ *     GRAD_STRATEGY ANALYTICAL needs an analytical derivative with respect
+ *     to every search parameter, and the descriptors give none for OPTIM
+ *     LAMBDA (1) on line 1 of the target file (no descriptor differentiates
+ *     it).
+ *     GRAD_STRATEGY HYBRID takes finite differences for it.";
+ *   - OPTIM SGRIDMB (1) of DM_Blip, whose derivatives cover the energy rows
+ *     only, with FORCE true: "... (DM_Blip differentiates it in the energy
+ *     rows only, and FORCE true gives the fit force rows) ...";
+ *   - the same with FORCE false and PC_FRMSE: "... and PC_FRMSE measures the
+ *     forces of the validation structures) ...";
+ *   - OPTIM WATOM (1), which D2_BP differentiates in the energy and the
+ *     force rows and DM_Blip in the energy rows only, with FORCE true: "...
+ *     for OPTIM WATOM (1) on line 1 of the target file (DM_Blip
+ *     differentiates it in the energy rows only, and FORCE true gives the
+ *     fit force rows) ...";
+ *   - the same with DM_mRLR, named as its TYPEMB line writes it, not by the
+ *     DM_mEAD family it belongs to: "... (DM_mRLR differentiates it in the
+ *     energy rows only, and FORCE true gives the fit force rows) ...";
+ *   - OPTIM LAMBDA (1) and OPTIM SGRIDMB (1) with FORCE true: both, in the
+ *     order of their lines ("... for OPTIM LAMBDA (1) on line 1 of the
+ *     target file (...) or OPTIM SGRIDMB (1) on line 2 (...). ... for
+ *     them.").
+ * The run evaluates nothing: the process-wide evaluation counter is where
+ * it was, and stage2_loss.tadah, whose header the run writes when it has read the
+ * data, holds no row.
+ * Before the fix: the check and the run passed OPTIM WATOM with D2_BP and
+ * DM_Blip under FORCE true (the force rows of D2_BP hid the missing DM_Blip
+ * part, and the run optimised on that gradient), and the other refusals
+ * read "... and the descriptors of the training configuration give none
+ * for ..." and "(the descriptors differentiate it in the energy rows only,
+ * ...)", naming no descriptor, and the PC_FRMSE case "... and PC_FRMSE
+ * measures the forces of the validation set)"; before the descriptor was
+ * named as its line writes it, the DM_mRLR case read "(DM_mEAD
+ * differentiates it ...)". Tadah! 1.5.0 passed each of
+ * these setups, and its run evaluated the start and ended at its first
+ * gradient, "GRAD_STRATEGY=ANALYTICAL: no analytical gradient for 1
+ * parameter at this point (indices: [0]): ...".
+ * Before the wording of tadah train the refusal of a SOLVER block named
+ * GRAD_STRATEGY, "every search parameter" and each value as "OPTIM X (i)
+ * on line N of the target file"; it names GRADIENT, every fitted value
+ * and "X (i) on line N". */
+TEST_CASE("hpo --check: GRAD_STRATEGY ANALYTICAL refuses a search parameter "
+          "without an analytical derivative before any evaluation, as the "
+          "run does",
+          "[solvers][nfp_check][analytical]")
+{
+    const std::string lambda = "FIT LAMBDA (1) 1e-8 1e-2 LOG\n";
+    const std::string sgridmb = "FIT SGRIDMB (1) 0.5 2.0\n";
+    const std::string analytical = gradient_solver("ANALYTICAL");
+    const std::string head =
+        "the solver: GRADIENT ANALYTICAL needs an analytical derivative with "
+        "respect to every fitted value, and the descriptors give none for ";
+    const std::string no_descriptor = " (no descriptor differentiates it)";
+    const std::string energy_rows =
+        " (DM_Blip differentiates it in the energy rows only, and ";
+    const std::string by_force = "FORCE true gives the fit force rows)";
+    const std::string by_frmse =
+        "PC_FRMSE measures the forces of the validation structures)";
+    const std::string for_it =
+        ". GRADIENT HYBRID takes finite differences for it.";
+    /* The many-body term of a case: the fixture's, DM_Blip or DM_mRLR. */
+    enum class Term { Fixture, DM_Blip, DM_mRLR };
+    struct Case {
+        const char* name;
+        std::string target_file;
+        Term term;
+        bool force;
+        std::string message;
+    };
+    const std::vector<Case> cases = {
+        {"OPTIM LAMBDA", stage_file("", lambda, "", analytical),
+         Term::Fixture, false,
+         head + "LAMBDA (1) on line 1" +
+             no_descriptor + for_it},
+        {"DM_Blip SGRIDMB with FORCE true",
+         stage_file("", sgridmb, "", analytical), Term::DM_Blip, true,
+         head + "SGRIDMB (1) on line 1" +
+             energy_rows + by_force + for_it},
+        {"DM_Blip SGRIDMB with PC_FRMSE",
+         stage_file("", sgridmb, "    PC_FRMSE 0 1\n", analytical),
+         Term::DM_Blip, false,
+         head + "SGRIDMB (1) on line 1" +
+             energy_rows + by_frmse + for_it},
+        {"D2_BP and DM_Blip WATOM with FORCE true",
+         stage_file("", "FIT WATOM (1) 0.5 2.0\n", "", analytical),
+         Term::DM_Blip, true,
+         head + "WATOM (1) on line 1" +
+             energy_rows + by_force + for_it},
+        {"D2_BP and DM_mRLR WATOM with FORCE true",
+         stage_file("", "FIT WATOM (1) 0.5 2.0\n", "", analytical),
+         Term::DM_mRLR, true,
+         head + "WATOM (1) on line 1" +
+             " (DM_mRLR differentiates it in the energy rows only, and " +
+             by_force + for_it},
+        {"OPTIM LAMBDA and DM_Blip SGRIDMB with FORCE true",
+         stage_file("", lambda + sgridmb, "", analytical), Term::DM_Blip,
+         true,
+         head + "LAMBDA (1) on line 1" +
+             no_descriptor + " or SGRIDMB (1) on line 2" + energy_rows +
+             by_force + ". GRADIENT HYBRID takes finite differences for them."},
+    };
+    for (const Case& c : cases) {
+        INFO("case: " << c.name << "\n" << c.target_file);
+        const std::string expected =
+            "line " +
+            std::to_string(line_number(c.target_file, "ENDSOLVER")) + " of config.hpo: " +
+            c.message + "\nLine: ENDSOLVER";
+        const auto context = [&] {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            switch (c.term) {
+            case Term::DM_Blip: return with_dm_blip(ctx, c.force);
+            case Term::DM_mRLR: return with_dm_mrlr(ctx, c.force);
+            case Term::Fixture: break;
+            }
+            return ctx;
+        };
+        fresh_process_state();
+        ScratchDir sd("analytical");
+        write_inputs(c.target_file);
+        std::string check_error, run_error;
+        {
+            tadah::core::Context ctx = context();
+            ctx.add("CHECK", "true");
+            check_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        CHECK(check_error == expected);
+        fresh_process_state();
+        const std::size_t evaluations = Host::g_iter_value();
+        {
+            tadah::core::Context ctx = context();
+            run_error = error_of([&] { return solvers_test::run_search(ctx); });
+        }
+        CHECK(run_error == expected);
+        CHECK(Host::g_iter_value() == evaluations);
+        CHECK(loss_rows("stage2_loss.tadah") == 0u);
+    }
+}
+
+/* Pins: GRAD_STRATEGY ANALYTICAL takes a setup in which the descriptors of
+ * the training configuration differentiate every search parameter in the
+ * rows the fit and the validation have: OPTIM CGRID2B (1) of D2_BP, whose
+ * check passes and whose run evaluates its points with the analytical
+ * gradient and ends with status 0, its journal without "no analytical
+ * gradient"; OPTIM SGRIDMB (1) of DM_Blip with FORCE false and no PC_FRMSE
+ * (energy rows only, which DM_Blip differentiates), whose check passes. A
+ * search parameter without an analytical derivative passes under
+ * GRAD_STRATEGY HYBRID, which takes finite differences for it (OPTIM
+ * LAMBDA (1)).
+ * Before the fix: passes as well (a pin of the setups the refusal of a
+ * search parameter without an analytical derivative leaves alone). */
+TEST_CASE("hpo --check: GRAD_STRATEGY ANALYTICAL takes search parameters "
+          "the descriptors differentiate, and HYBRID takes any",
+          "[solvers][nfp_check][analytical]")
+{
+    struct Case {
+        const char* name;
+        std::string target_file;
+        bool dm_blip;
+        bool run;
+    };
+    const std::vector<Case> cases = {
+        {"D2_BP CGRID2B",
+         stage_file("", "FIT CGRID2B (1) 0.1 0.9\n", "",
+                    gradient_solver("ANALYTICAL")),
+         false, true},
+        {"DM_Blip SGRIDMB with FORCE false",
+         stage_file("", "FIT SGRIDMB (1) 0.5 2.0\n", "",
+                    gradient_solver("ANALYTICAL")),
+         true, false},
+        {"OPTIM LAMBDA under HYBRID",
+         stage_file("", "FIT LAMBDA (1) 1e-8 1e-2 LOG\n", "",
+                    gradient_solver("HYBRID")),
+         false, false},
+    };
+    for (const Case& c : cases) {
+        INFO("case: " << c.name << "\n" << c.target_file);
+        const auto context = [&] {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            return c.dm_blip ? with_dm_blip(ctx, false) : ctx;
+        };
+        fresh_process_state();
+        ScratchDir sd("analytical_ok");
+        write_inputs(c.target_file);
+        {
+            tadah::core::Context ctx = context();
+            ctx.add("CHECK", "true");
+            CHECK(error_of([&] { return solvers_test::run_search(ctx); }) == "");
+        }
+        if (!c.run) continue;
+        fresh_process_state();
+        const std::size_t evaluations = Host::g_iter_value();
+        tadah::core::Context ctx = context();
+        int status = -1;
+        CHECK(error_of([&] {
+                  status = solvers_test::run_search(ctx);
+                  return status;
+              }) == "");
+        CHECK(status == 0);
+        CHECK(Host::g_iter_value() > evaluations);
+        std::ifstream in("train.log");
+        const std::string journal((std::istreambuf_iterator<char>(in)),
+                                  std::istreambuf_iterator<char>());
+        CHECK_FALSE(contains(journal, "no analytical gradient"));
+    }
+}
+
+namespace {
+
+/* The training configuration of the fixture with the two-body descriptor
+ * `type2b` (D2_Blip 2 2 Ta Ta, CGRID2B 2.8 3.6, SGRID2B 1 1.1; D2_mJoin of
+ * two D2_BP 1 1 Ta Ta; D2_BP: the fixture's) and the many-body term
+ * `typemb` (DM_REAM: a Blip5 density, RHOFORM NONNEG; DM_mBlip; DM_PS_SQ
+ * 1 2 2 Ta Ta; DESCRIPTOR: a DESCRIPTOR block ta, DM_Embed), the cutoffs
+ * Cut_PT 5 A: C^3 at 5 A, so that the bumps that reach past it are not
+ * refused by the bump gate. */
+tadah::core::Context with_terms(tadah::core::Context c,
+                                const std::string& type2b,
+                                const std::string& typemb)
+{
+    for (const char* key : {"RCTYPE2B", "RCTYPEMB"}) {
+        c.remove(key);
+        c.add(key, "Cut_PT");
+    }
+    if (type2b == "D2_Blip") {
+        for (const char* key : {"TYPE2B", "CGRID2B", "SGRID2B"})
+            c.remove(key);
+        c.add("TYPE2B", "D2_Blip 2 2 Ta Ta");
+        c.add("CGRID2B", "2.8 3.6");
+        c.add("SGRID2B", "1.0 1.1");
+    } else if (type2b == "D2_mJoin") {
+        for (const char* key : {"TYPE2B", "RCTYPE2B", "RCUT2B"})
+            c.remove(key);
+        c.add("TYPE2B", "D2_mJoin D2_BP 1 1 Ta Ta D2_BP 1 1 Ta Ta");
+        c.add("RCTYPE2B", "Cut_PT Cut_PT");
+        c.add("RCUT2B", "5.0 5.0");
+    }
+    for (const char* key : {"INITMB", "TYPEMB"}) c.remove(key);
+    c.add("INITMB", "true");
+    if (typemb == "DM_REAM") {
+        c.add("TYPEMB", "DM_REAM 3 3 3 3 5 5 0 0 Ta Ta");
+        c.add("CGRIDMB", "2.8 3.6 4.4");
+        c.add("SGRIDMB", "3.0 3.0 3.0");
+        c.add("AMPGRIDMB", "0.5 0.3 0.1");
+        c.add("CEMBFUNC", "-0.2 0.3 0.8 1.3 1.8");
+        c.add("SEMBFUNC", "2.0 2.0 2.0 2.0 2.0");
+        c.add("RHOFORM", "NONNEG");
+    } else if (typemb == "DM_mBlip") {
+        c.add("TYPEMB", "DM_mBlip 0 1 1 2 2 Ta Ta");
+        c.add("CGRIDMB", "0.0");
+        c.add("SGRIDMB", "0.2");
+        c.add("CEMBFUNC", "1.0 2.0");
+        c.add("SEMBFUNC", "1.0 1.0");
+    } else if (typemb == "DM_PS_SQ") {
+        c.add("TYPEMB", "DM_PS_SQ 1 2 2 Ta Ta");
+        c.add("CGRIDMB", "2.8 3.6");
+        c.add("SGRIDMB", "1.0 1.1");
+    } else if (typemb == "DESCRIPTOR") {
+        for (const char* key : {"RCTYPEMB", "RCUTMB"}) c.remove(key);
+        std::istringstream in(
+            "DESCRIPTOR ta DM_Embed\nPAIRS Ta Ta\nDENSITY\nBASIS Blip5\n"
+            "FORM SIGNED\nCENTRES 2.8 3.6 4.4\nETA 3 3 3\n"
+            "AMPLITUDES 0.5 0.3 0.1\nCUTOFF\nTYPE Cut_PT\nRADIUS 5\n"
+            "ENDCUTOFF\nENDDENSITY\nEMBEDDING\nBASIS Gaussian\n"
+            "CENTRES 0 0.5 1\nETA 2 2 2\nREFERENCE ZERO\nENDEMBEDDING\n"
+            "ENDDESCRIPTOR\n");
+        const tadah::core::Context b =
+            tadah::core::CoreUserConfigParser().parse(in);
+        for (const auto& blk : b.blocks()) c.append_block(blk);
+    }
+    return c;
+}
+
+}  // namespace
+
+/* Pins: GRAD_STRATEGY ANALYTICAL refuses OPTIM WATOM (1), by the check and
+ * by the run alike, before any evaluation, at the line that closes the
+ * SOLVER block, when a descriptor that depends on WATOM does not
+ * differentiate it while another descriptor does, naming that descriptor:
+ *   - D2_Blip and DM_REAM (RHOFORM NONNEG), FORCE false: "the STRATEGY-level
+ *     optimiser: GRAD_STRATEGY ANALYTICAL needs an analytical derivative
+ *     with respect to every search parameter, and the descriptors give none
+ *     for OPTIM WATOM (1) on line 1 of the target file (DM_REAM depends on
+ *     it and does not differentiate it). GRAD_STRATEGY HYBRID takes finite
+ *     differences for it.";
+ *   - D2_Blip and DM_PS_SQ, named as its TYPEMB line writes it, not by the
+ *     DM_Poly family it belongs to: "... (DM_PS_SQ depends on it and does
+ *     not differentiate it) ...";
+ *   - D2_Blip and a DESCRIPTOR block: "... (DM_Embed depends on it and does
+ *     not differentiate it) ...";
+ *   - D2_mJoin (two D2_BP) and DM_mBlip: "... (D2_mJoin depends on it and
+ *     does not differentiate it) ...";
+ * and when no descriptor differentiates it, D2_mJoin and DM_REAM: "...
+ * (no descriptor differentiates it) ...".
+ * Before the fix: the check and the run passed the first four (the
+ * derivative of D2_Blip, or of DM_mBlip, stood for both descriptors; the
+ * run optimised on a gradient without the other descriptor's part), and
+ * refused the fifth alike; before the descriptor was named as its line
+ * writes it, the DM_PS_SQ case read "(DM_Poly depends on it ...)".
+ * Tadah! 1.5.0 ran the first, the second and the fourth to
+ * the end on that gradient (RHOFORM and DESCRIPTOR blocks are new in
+ * 2.0.0: it ran the first without RHOFORM, and had no third).
+ * Before the wording of tadah train the refusal of a SOLVER block named
+ * GRAD_STRATEGY, "every search parameter" and each value as "OPTIM X (i)
+ * on line N of the target file"; it names GRADIENT, every fitted value
+ * and "X (i) on line N". */
+TEST_CASE("hpo --check: GRAD_STRATEGY ANALYTICAL refuses WATOM when a "
+          "descriptor that depends on it does not differentiate it, naming "
+          "the descriptor",
+          "[solvers][nfp_check][analytical][watom]")
+{
+    const std::string target_file = stage_file("", "FIT WATOM (1) 0.5 2.0\n", "",
+                                       gradient_solver("ANALYTICAL"));
+    const std::string head =
+        "the solver: GRADIENT ANALYTICAL needs an analytical derivative with "
+        "respect to every fitted value, and the descriptors give none for "
+        "WATOM (1) on line 1 (";
+    const std::string for_it =
+        "). GRADIENT HYBRID takes finite differences for it.";
+    struct Case {
+        const char *type2b, *typemb;
+        std::string why;
+    };
+    const std::vector<Case> cases = {
+        {"D2_Blip", "DM_REAM",
+         "DM_REAM depends on it and does not differentiate it"},
+        {"D2_Blip", "DM_PS_SQ",
+         "DM_PS_SQ depends on it and does not differentiate it"},
+        {"D2_Blip", "DESCRIPTOR",
+         "DM_Embed depends on it and does not differentiate it"},
+        {"D2_mJoin", "DM_mBlip",
+         "D2_mJoin depends on it and does not differentiate it"},
+        {"D2_mJoin", "DM_REAM", "no descriptor differentiates it"},
+    };
+    for (const Case& c : cases) {
+        INFO("case: " << c.type2b << " and " << c.typemb);
+        const std::string expected =
+            "line " +
+            std::to_string(line_number(target_file, "ENDSOLVER")) + " of config.hpo: " + head +
+            c.why + for_it + "\nLine: ENDSOLVER";
+        const auto context = [&] {
+            return with_terms(
+                make_ta_context("train.db", "config.hpo", "config.val"),
+                c.type2b, c.typemb);
+        };
+        fresh_process_state();
+        ScratchDir sd("analytical_watom");
+        write_inputs(target_file);
+        {
+            tadah::core::Context ctx = context();
+            ctx.add("CHECK", "true");
+            CHECK(error_of([&] { return solvers_test::run_search(ctx); }) ==
+                  expected);
+        }
+        fresh_process_state();
+        const std::size_t evaluations = Host::g_iter_value();
+        {
+            tadah::core::Context ctx = context();
+            CHECK(error_of([&] { return solvers_test::run_search(ctx); }) ==
+                  expected);
+        }
+        CHECK(Host::g_iter_value() == evaluations);
+        CHECK(loss_rows("stage2_loss.tadah") == 0u);
+    }
+}
+
+/* Pins: a RESTART block on a TADAH:GRID search is refused by the check and
+ * by the run alike, before any evaluation, at the RESTART line (line 11),
+ * naming the grid search and why: "a RESTART round would run the grid
+ * search of the solver (TADAH:GRID) again from its first node: ..." (it
+ * named the STRATEGY-level optimiser before the wording of tadah train).
+ * The run evaluates nothing and writes no stage2_loss.tadah.
+ * Before the fix: the check passed, and the run evaluated the INIT point
+ * and the grid's first nodes in round 0, the same nodes again in each
+ * RESTART round, and never the rest of the grid (PARAM GRID_POINTS 3,
+ * RESTART AFTER_STAGNATION 2, MAX 2, METHOD RANDOM 1). */
+TEST_CASE("hpo --check: a RESTART block on TADAH:GRID is refused at its "
+          "line, as the run does",
+          "[solvers][nfp_check][restart][grid]")
+{
+    const std::string target_file = stage_file(
+        "", "FIT CGRID2B (1) 0.1 0.9\n", "",
+        "SOLVER\n    LIB TADAH\n    ALGO GRID\n    PARAM GRID_POINTS 3\n"
+        "    RESTART\n        AFTER_STAGNATION 2\n        MAX 2\n"
+        "        METHOD RANDOM 1\n        SEED 13\n    ENDRESTART\n"
+        "ENDSOLVER\n");
+    const std::string expected =
+        "line 11 of config.hpo: a RESTART round would run the grid of the "
+        "solver (TADAH:GRID) again from its first node: TADAH:GRID evaluates "
+        "its starting point and then the nodes of its grid in one fixed "
+        "order, so each round would evaluate again the nodes the rounds "
+        "before it evaluated and never reach the rest of the grid; "
+        "TADAH:GRID takes no RESTART block (MAXEVAL bounds it)\nLine: RESTART";
+    fresh_process_state();
+    ScratchDir sd("grid_restart");
+    write_inputs(target_file);
+    {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        ctx.add("CHECK", "true");
+        CHECK(error_of([&] { return solvers_test::run_search(ctx); }) == expected);
+    }
+    fresh_process_state();
+    const std::size_t evaluations = Host::g_iter_value();
+    tadah::core::Context ctx =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    CHECK(error_of([&] { return solvers_test::run_search(ctx); }) == expected);
+    CHECK(Host::g_iter_value() == evaluations);
+    CHECK_FALSE(fs::exists("stage2_loss.tadah"));
+}
+
+namespace {
+
+/* Two-atom Ta structures in a 20 A cubic cell, one per distance of
+ * `distances` (A) between the atoms, written to `path`: no image of an atom
+ * within 5 A of the other, and for distances below 4 A no pair of atoms
+ * within 1 A of a cutoff of 5 A. */
+void write_dimer_db(const fs::path& path, const std::vector<double>& distances)
+{
+    std::ofstream os(path);
+    for (const double r : distances) {
+        os << "ta_dimer\n"
+           << "1.0 1.0 1.0\n"
+           << -0.01 * r << " 0.0\n"
+           << "20.0 0.0 0.0\n"
+           << "0.0 20.0 0.0\n"
+           << "0.0 0.0 20.0\n"
+           << "0.0 0.0 0.0\n"
+           << "0.0 0.0 0.0\n"
+           << "0.0 0.0 0.0\n"
+           << "Ta 5.0 5.0 5.0  0.0 0.0 0.0\n"
+           << "Ta " << 5.0 + r << " 5.0 5.0  0.0 0.0 0.0\n"
+           << "\n";
+    }
+}
+
+/* `c` with ATOM `atoms` and WATOM `watom`. */
+tadah::core::Context with_watom(tadah::core::Context c,
+                                const std::string& atoms,
+                                const std::string& watom)
+{
+    c.remove("ATOM");
+    c.remove("WATOM");
+    c.add("ATOM", atoms);
+    c.add("WATOM", watom);
+    return c;
+}
+
+/* The training configuration of the gradients with respect to WATOM: D2_Blip
+ * (TYPE2B D2_Blip 3 3 Ta Ta, CGRID2B 2.5 3.5 4.5, SGRID2B 1 1 1) and the
+ * many-body descriptor `typemb` with its `lines`, each under Cut_Cos 5,
+ * WATOM `watom`, LAMBDA 1e-6 and FORCE true, trained on the Ta data
+ * (elastic.tadahdb and eos_bcc.tadahdb of the shipped Ta test data) and
+ * validated on its elastic set (config.val, written here): data whose loss
+ * depends on WATOM through the many-body descriptor. */
+tadah::core::Context ta_watom_context(
+    const std::string& typemb,
+    const std::vector<std::pair<std::string, std::string>>& lines,
+    const std::string& watom)
+{
+    const fs::path data = fs::path(TADAH_SOLVERS_TA_DATA_DIR) / "common" / "data";
+    std::ofstream("config.val")
+        << "DBFILE " << (data / "elastic.tadahdb").string() << "\n";
+    tadah::core::Context c =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    for (const char* key : {"DBFILE", "TYPE2B", "CGRID2B", "SGRID2B",
+                            "INITMB", "TYPEMB", "LAMBDA", "FORCE", "WATOM"})
+        c.remove(key);
+    c.add("DBFILE", (data / "elastic.tadahdb").string() + " " +
+                        (data / "eos_bcc.tadahdb").string());
+    c.add("TYPE2B", "D2_Blip 3 3 Ta Ta");
+    c.add("CGRID2B", "2.5 3.5 4.5");
+    c.add("SGRID2B", "1.0 1.0 1.0");
+    c.add("INITMB", "true");
+    c.add("TYPEMB", typemb);
+    for (const auto& [key, value] : lines) c.add(key, value);
+    c.add("LAMBDA", 1e-6);
+    c.add("FORCE", "true");
+    c.add("WATOM", watom);
+    return c;
+}
+
+const std::vector<std::pair<std::string, std::string>> kDmBlipLines = {
+    {"CGRIDMB", "2.8 3.4"}, {"SGRIDMB", "1.0 1.0"}};
+const std::vector<std::pair<std::string, std::string>> kDmMBlipLines = {
+    {"CGRIDMB", "0.0"}, {"SGRIDMB", "0.2"}, {"CEMBFUNC", "1.0 2.0"},
+    {"SEMBFUNC", "1.0 1.0"}};
+
+/* The analytical gradient of the loss with respect to the one search
+ * parameter of the target file config.hpo at `x`, by
+ * NFP_Host::analytical_gradient after the evaluation of `x` (the trained
+ * model the gradient differentiates), with the parameters it hands to
+ * finite differences in `needs_fd`; the loss at x - h and x + h in `fm`
+ * and `fp` when `h` > 0. */
+struct HostGradient {
+    double g = 0.0;
+    std::vector<int> needs_fd;
+    double fm = 0.0, fp = 0.0;
+};
+HostGradient host_gradient(tadah::core::Context ctx, double x, double h)
+{
+    tadah::solvers::NFPTargets trg(ctx, "config.hpo");
+    auto host_data = tadah::solvers::load_nfp_data(ctx, trg, "config.val");
+    Host host(ctx, trg, std::move(host_data));
+    HostGradient out;
+    ParamVec p(1);
+    if (h > 0.0) {
+        p(0) = x - h;
+        out.fm = host(p);
+        p(0) = x + h;
+        out.fp = host(p);
+    }
+    p(0) = x;
+    (void)host(p);
+    ParamVec g(1);
+    REQUIRE(host.analytical_gradient(p, g, out.needs_fd));
+    out.g = g(0);
+    return out;
+}
+
+}  // namespace
+
+/* Pins: a search parameter that the descriptors differentiate has rows of
+ * 0 in the structures that hold no pair of atoms that depends on it, and
+ * the analytical gradient forms them: OPTIM RCUT2B (1) of D2_BP (CGRID2B
+ * 4.0 4.6, SGRID2B 1 1) under Cut_PolyS (RCUT2B 5), which depends on
+ * RCUT2B only for a pair within 1 A of the cutoff, with Ta dimers of 2.4
+ * and 2.6 A
+ *   - as the validation structures (the training structure has pairs at
+ *     4.67 A): the check passes under GRAD_STRATEGY ANALYTICAL, and
+ *     NFP_Host::analytical_gradient hands no parameter to finite
+ *     differences, its gradient the central difference of the loss
+ *     (h = 1e-3) to 1e-3 of its size (the loss of the one-structure fit
+ *     varies by about 1e-4 of the slope's size between steps of 1e-4 and
+ *     1e-5);
+ *   - as the training structures (the validation structure has the pairs):
+ *     the same;
+ *   - as both: the check passes, and the gradient is 0, with no parameter
+ *     handed to finite differences (no structure of the run depends on
+ *     RCUT2B, and the central difference is 0 too).
+ * Under Cut_Cos, which depends on RCUT2B for every pair within the cutoff,
+ * the check passes with the dimers as both. Under Cut_Dummy, which does
+ * not depend on it, the check refuses it: "... give none for OPTIM RCUT2B
+ * (1) on line 1 of the target file (no descriptor differentiates it).
+ * GRAD_STRATEGY HYBRID takes finite differences for it.".
+ * Before the fix: the check refused the three Cut_PolyS setups, "...
+ * give none for OPTIM RCUT2B (1) on line 4 of the target file (at the
+ * values of the training configuration, no pair of atoms of the
+ * validation structures lies where the descriptors depend on it:
+ * Cut_PolyS depends on RCUT2B only for a pair within 1 A of the cutoff)
+ * ...", and the analytical gradient handed RCUT2B to finite differences
+ * (needs_fd held it), so an ANALYTICAL run stopped at its first gradient
+ * and HYBRID took finite differences for a derivative of 0 rows.
+ * Before the wording of tadah train the refusal of a SOLVER block named
+ * GRAD_STRATEGY, "every search parameter" and each value as "OPTIM X (i)
+ * on line N of the target file"; it names GRADIENT, every fitted value
+ * and "X (i) on line N". */
+TEST_CASE("hpo --check: GRAD_STRATEGY ANALYTICAL takes a search parameter "
+          "whose structures hold no pair of atoms that depends on it, its "
+          "rows 0",
+          "[solvers][nfp_check][analytical]")
+{
+    /* The file of the check, which run_search() runs, in the grammar of a
+     * stage; that of host_gradient(), which NFPTargets reads directly, in
+     * today's form. */
+    const std::string checked = stage_file("", "FIT RCUT2B (1) 4.5 5.5\n", "",
+                                           gradient_solver("ANALYTICAL"));
+    const std::string root = "LOSS L2\nFAILSCORE 1e9\nPC_ERMSE 0 1\n"
+                             "OPTIM RCUT2B (1) 4.5 5.5\n";
+    const std::string refused =
+        "line " + std::to_string(line_number(checked, "ENDSOLVER")) +
+        " of config.hpo: the solver: GRADIENT ANALYTICAL needs an analytical "
+        "derivative with respect to every fitted value, and the descriptors "
+        "give none for RCUT2B (1) on line 1 (no descriptor differentiates "
+        "it). GRADIENT HYBRID takes finite differences for it.\nLine: "
+        "ENDSOLVER";
+    struct Case {
+        const char* name;
+        bool dimer_train, dimer_val;
+        std::string cutoff;
+        std::string check_error;
+        bool gradient;
+        bool flat;
+    };
+    const std::vector<Case> cases = {
+        {"dimers as the validation structures", false, true, "Cut_PolyS", "",
+         true, false},
+        {"dimers as the training structures", true, false, "Cut_PolyS", "",
+         true, false},
+        {"dimers as both", true, true, "Cut_PolyS", "", true, true},
+        {"dimers as both under Cut_Cos", true, true, "Cut_Cos", "", false,
+         false},
+        {"Cut_Dummy", false, false, "Cut_Dummy", refused, false, false},
+    };
+    /* Gaussians at 4.0 and 4.6 A, whose terms change with a cutoff of
+     * 5 A where the Ta structure has pairs (4.67 A). */
+    const auto context = [](const Case& c) {
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        for (const char* key : {"RCTYPE2B", "CGRID2B", "SGRID2B"})
+            ctx.remove(key);
+        ctx.add("RCTYPE2B", c.cutoff);
+        ctx.add("CGRID2B", "4.0 4.6");
+        ctx.add("SGRID2B", "1.0 1.0");
+        return ctx;
+    };
+    const auto data = [](const Case& c) {
+        if (c.dimer_train) write_dimer_db("train.db", {2.4, 2.6});
+        if (c.dimer_val) write_dimer_db("val.db", {2.4, 2.6});
+    };
+    for (const Case& c : cases) {
+        INFO("case: " << c.name);
+        {
+            fresh_process_state();
+            ScratchDir sd("analytical_pairs");
+            write_inputs(checked);
+            data(c);
+            tadah::core::Context ctx = context(c);
+            ctx.add("CHECK", "true");
+            CHECK(error_of([&] { return solvers_test::run_search(ctx); }) ==
+                  c.check_error);
+        }
+        if (!c.gradient) continue;
+        fresh_process_state();
+        ScratchDir sd("analytical_pairs_gradient");
+        write_inputs(root + gradient_block("HYBRID"));
+        data(c);
+        const double h = 1e-3;
+        const HostGradient r = host_gradient(context(c), 5.0, h);
+        const double central = (r.fp - r.fm) / (2.0 * h);
+        INFO("analytical " << r.g << ", central difference " << central);
+        CHECK(r.needs_fd.empty());
+        if (c.flat) {
+            CHECK(r.g == 0.0);
+            CHECK(central == 0.0);
+        } else {
+            CHECK(std::fabs(central) > 1e-6);
+            CHECK(r.g == Approx(central).epsilon(1e-3));
+        }
+    }
+}
+
+/* Pins: OPTIM WATOM (n) of the pair form of WATOM (sym sym value triples)
+ * searches the value of the n-th pair, and the analytical gradient
+ * differentiates the descriptors with respect to that pair's weight:
+ *   - the search parameter of OPTIM WATOM (2) of WATOM Ta Ta 1.0 Ta W 1.0
+ *     W W 1.0 has arg_pos 2, the pair the descriptors index (ParamRef);
+ *   - OPTIM WATOM (1) of WATOM Ta Ta 1.0 (D2_BP) passes the check under
+ *     GRAD_STRATEGY ANALYTICAL, as OPTIM WATOM (1) of WATOM 1.0 does;
+ *   - with D2_Blip and DM_mBlip on the shipped Ta data (ta_watom_context),
+ *     the analytical gradient with respect to OPTIM WATOM (1) of WATOM Ta
+ *     Ta 1.0 Ta W 1.0 W W 1.0, the weight of the pair Ta Ta, at 1.0 is that
+ *     with respect to OPTIM WATOM (1) of WATOM 1.0, the weight of Ta, whose
+ *     chain to the pair Ta Ta is 1: not 0, and no parameter goes to finite
+ *     differences.
+ * Before the fix: the search parameter had arg_pos 6, the position of the
+ * value among the tokens of WATOM, which the descriptors read as the 6th
+ * pair; the check refused WATOM Ta Ta 1.0 with "... give none for OPTIM
+ * WATOM (3) on line 4 of the target file (no descriptor differentiates
+ * it) ..." (no 3rd pair), and the gradient of the three pairs was that
+ * with respect to the pair W W, 0 on the Ta data, with no parameter handed
+ * to finite differences. */
+TEST_CASE("hpo --check: OPTIM WATOM (n) of the pair form of WATOM is the "
+          "n-th pair under GRAD_STRATEGY ANALYTICAL",
+          "[solvers][nfp_check][analytical][watom]")
+{
+    const std::string root = "LOSS L2\nFAILSCORE 1e9\nPC_ERMSE 0 1\n";
+    const std::string three = "Ta Ta 1.0 Ta W 1.0 W W 1.0";
+    {
+        INFO("the search parameter of OPTIM WATOM (2)");
+        fresh_process_state();
+        ScratchDir sd("watom_pairs_ref");
+        write_inputs(root + "OPTIM WATOM (2) 0.5 2.0\n" + kOptimizer);
+        tadah::core::Context ctx = with_watom(
+            make_ta_context("train.db", "config.hpo", "config.val"), "Ta W",
+            three);
+        tadah::solvers::NFPTargets trg(ctx, "config.hpo");
+        const auto prefs = tadah::solvers::make_param_ref_table(trg);
+        REQUIRE(prefs.size() == 1u);
+        CHECK(prefs[0].theta_name == "WATOM");
+        CHECK(prefs[0].arg_pos == 2);
+    }
+    {
+        INFO("WATOM Ta Ta 1.0 under ANALYTICAL");
+        fresh_process_state();
+        ScratchDir sd("watom_pair_check");
+        write_inputs(stage_file("", "FIT WATOM (1) 0.5 2.0\n", "",
+                                gradient_solver("ANALYTICAL")));
+        tadah::core::Context ctx = with_watom(
+            make_ta_context("train.db", "config.hpo", "config.val"), "Ta",
+            "Ta Ta 1.0");
+        ctx.add("CHECK", "true");
+        CHECK(error_of([&] { return solvers_test::run_search(ctx); }) == "");
+    }
+    {
+        INFO("the gradient of the three pairs and of the species");
+        const auto gradient = [&](const std::string& watom) {
+            fresh_process_state();
+            ScratchDir sd("watom_pair_gradient");
+            write_inputs(root + "OPTIM WATOM (1) 0.5 2.0\n" +
+                         gradient_block("HYBRID"));
+            return host_gradient(
+                ta_watom_context("DM_mBlip 0 1 1 2 2 Ta Ta", kDmMBlipLines,
+                                 watom),
+                1.0, 0.0);
+        };
+        const HostGradient pairs = gradient(three);
+        const HostGradient species = gradient("1.0");
+        CHECK(pairs.needs_fd.empty());
+        CHECK(species.needs_fd.empty());
+        CHECK(std::fabs(species.g) > 1e-3);
+        CHECK(pairs.g == Approx(species.g).epsilon(1e-9));
+    }
+}
+
+/* Pins: with D2_Blip and a many-body descriptor on the shipped Ta data
+ * under FORCE true (ta_watom_context), the analytical gradient with respect
+ * to OPTIM WATOM (1), which both descriptors read, at WATOM 1.0:
+ *   - DM_Blip, which differentiates WATOM in the energy rows only: WATOM
+ *     goes to finite differences (needs_fd holds it), so GRAD_STRATEGY
+ *     HYBRID takes it by finite differences;
+ *   - DM_mBlip, which differentiates it in the force rows too: no
+ *     parameter goes to finite differences, and the gradient is the central
+ *     difference of the loss (h = 1e-4) to 1e-4 of its size.
+ * Before the fix: the DM_Blip setup handed no parameter to finite
+ * differences, and its gradient lacked the DM_Blip part of the force rows:
+ * HYBRID used it as the derivative of the loss. */
+TEST_CASE("hpo: the analytical gradient hands WATOM to finite differences "
+          "when a descriptor that reads it lacks its force rows",
+          "[solvers][nfp_check][analytical][watom]")
+{
+    const std::string target_file = "LOSS L2\nFAILSCORE 1e9\nPC_ERMSE 0 1\n"
+                            "OPTIM WATOM (1) 0.5 2.0\n" +
+                            gradient_block("HYBRID");
+    {
+        INFO("D2_Blip and DM_Blip");
+        fresh_process_state();
+        ScratchDir sd("watom_blip_gradient");
+        write_inputs(target_file);
+        const HostGradient r = host_gradient(
+            ta_watom_context("DM_Blip 0 2 2 Ta Ta", kDmBlipLines, "1.0"), 1.0,
+            0.0);
+        CHECK(r.needs_fd == std::vector<int>{0});
+    }
+    {
+        INFO("D2_Blip and DM_mBlip");
+        fresh_process_state();
+        ScratchDir sd("watom_mblip_gradient");
+        write_inputs(target_file);
+        const double h = 1e-4;
+        const HostGradient r = host_gradient(
+            ta_watom_context("DM_mBlip 0 1 1 2 2 Ta Ta", kDmMBlipLines, "1.0"),
+            1.0, h);
+        CHECK(r.needs_fd.empty());
+        const double central = (r.fp - r.fm) / (2.0 * h);
+        INFO("analytical " << r.g << ", central difference " << central);
+        CHECK(std::fabs(central) > 1e-3);
+        CHECK(r.g == Approx(central).epsilon(1e-4));
+    }
+}
+
+/* Pins: a check names no seed that a run would draw. No run follows a
+ * check, and the next run draws another seed, so a number would repeat
+ * nothing. For a STRATEGY block of TADAH:RANDOM without SEED, after an
+ * INIT block on line 2 without SEED whose METHOD RANDOM 2 draws its
+ * points, run_nfp() with CHECK true says on standard output "[stage 2] the
+ * INIT block on line 2 has no SEED, so a run draws a seed for its starting
+ * points once and names it" and "[stage 2] the STRATEGY block has no SEED, and
+ * TADAH:RANDOM draws random numbers, so a run draws a seed for them once
+ * and names it"; for NLOPT:GN_CRS2_LM after an INIT block of METHOD LHS 3,
+ * whose seed it takes, the INIT line ends "... names it
+ * (NLOPT:GN_CRS2_LM, without a SEED of its own, takes its random numbers
+ * from the same seed)". Neither says "drawn once for the run". The same
+ * files as a run name the seeds they draw ("..., so it draws them with a
+ * seed drawn once for the run, S (SEED S in the STRATEGY block draws the
+ * same numbers again)").
+ * Before the fix: the check named a seed "drawn once for the run, S (SEED
+ * S in the STRATEGY block draws the same numbers again)", which no run
+ * used. */
+TEST_CASE("hpo --check: a seed that a run would draw is announced without "
+          "a number",
+          "[solvers][nfp_check][drawn_seed]")
+{
+    /* The INIT block is on line 9. */
+    const auto target = [](const std::string& method, const std::string& lib,
+                           const std::string& algo) {
+        return stage_file("",
+                          "FIT CGRID2B (1) 0.1 0.9\nFIT CGRID2B (2) 1.0 2.0\n",
+                          "",
+                          "SOLVER\n    INIT\n        " + method +
+                              "\n    ENDINIT\n    LIB " + lib + "\n    ALGO " +
+                              algo + "\n    MAXEVAL 3\nENDSOLVER\n");
+    };
+    const std::string init_line =
+        "[stage 2] the INIT block on line 9 has no SEED, so a run draws a "
+        "seed for its starting points once and names it";
+    struct Case {
+        std::string method, lib, algo;
+        std::vector<std::string> expected;   // lines of standard output
+    };
+    for (const Case& c : std::vector<Case>{
+             {"METHOD RANDOM 2", "TADAH", "RANDOM",
+              {init_line + "\n",
+               "[stage 2] the SOLVER block has no SEED, and TADAH:RANDOM "
+               "draws random numbers, so a run draws a seed for them once and "
+               "names it\n"}},
+             {"METHOD LHS 3", "NLOPT", "GN_CRS2_LM",
+              {init_line + " (NLOPT:GN_CRS2_LM, without a SEED of its own, "
+                           "takes its random numbers from the same seed)\n"}}}) {
+        INFO(c.lib << ":" << c.algo);
+        fresh_process_state();
+        ScratchDir sd("drawn_seed");
+        write_inputs(target(c.method, c.lib, c.algo));
+        std::string out;
+        {
+            tadah::core::Context ctx =
+                make_ta_context("train.db", "config.hpo", "config.val");
+            ctx.add("CHECK", "true");
+            int status = -1;
+            {
+                CaptureCout capture;
+                status = solvers_test::run_search(ctx);
+                out = capture.text.str();
+            }
+            REQUIRE(status == 0);
+        }
+        INFO("check:\n" << out);
+        for (const std::string& line : c.expected) {
+            INFO("expected: " << line);
+            CHECK(contains(out, line));
+        }
+        CHECK_FALSE(contains(out, "drawn once for the run"));
+
+        fresh_process_state();
+        tadah::core::Context ctx =
+            make_ta_context("train.db", "config.hpo", "config.val");
+        std::string run_out;
+        int status = -1;
+        {
+            CaptureCout capture;
+            status = solvers_test::run_search(ctx);
+            run_out = capture.text.str();
+        }
+        INFO("run:\n" << run_out);
+        REQUIRE(status == 0);
+        const std::string drawn = "drawn once for the run, ";
+        const auto p = run_out.find(drawn);
+        REQUIRE(p != std::string::npos);
+        CHECK(std::isdigit(static_cast<unsigned char>(
+            run_out[p + drawn.size()])));
+        CHECK_FALSE(contains(run_out, "so a run draws a seed"));
+    }
+}
+
+/* ---- NFP: the strategy of the nested fit ---------------------------------- */
+
+/* Pins: once the engines of the module are registered
+ * (engines::registerAllSolversEngines(), as tadah registers them), the strategy
+ * registry gives NFP, the nested fit (NfpStrategy), a new instance for each
+ * call, and holds no message of a build without it.
+ * Before the fix: does not compile (NfpStrategy does not exist; the
+ * registry gave nothing for NFP). */
+TEST_CASE("NFP: the strategy registry gives the nested fit once the engines "
+          "of the module are registered",
+          "[solvers][nfp_check][nfp]")
+{
+    tadah::solvers::engines::registerAllSolversEngines();
+    using tadah::mlip::fit::StrategyRegistry;
+    const auto a = StrategyRegistry::create("NFP");
+    const auto b = StrategyRegistry::create("NFP");
+    REQUIRE(a);
+    REQUIRE(b);
+    CHECK(a.get() != b.get());
+    CHECK(dynamic_cast<tadah::solvers::NfpStrategy*>(a.get()) != nullptr);
+    CHECK(StrategyRegistry::notBuiltMessage("NFP").empty());
+}
+
+/* Pins: the strategy NFP runs the stage, the validation configuration and
+ * the dry run of its run input, and reads no HPOTARGET, VALIDATION or CHECK
+ * of its context, whose HPOTARGET and VALIDATION here name files that do
+ * not exist:
+ *  - the dry run of the target file config.hpo and the validation
+ *    configuration config.val of the input, with CHECK false in the
+ *    context, is the check of `tadah hpo --check` on them: status 0, the
+ *    summary of config.hpo with the validation structure of config.val, and
+ *    no file written;
+ *  - the stage given by its lines (RunInput::stage, those of config.hpo) is
+ *    read in place of the target file of the input, which does not exist;
+ *  - without the dry run, with CHECK true in the context, the search runs:
+ *    status 0, a journal and a best_pot.tadah that has no CHECK line, whose
+ *    training record lists the HPOTARGET of the context, as it lists every
+ *    key of it;
+ *  - an input without a stage is refused as run_nfp() refuses a context
+ *    without a target file (this case calls run_nfp() for that refusal).
+ * Before the fix: does not compile (NfpStrategy does not exist, and the run
+ * input has no stage, validation configuration or dry run). */
+TEST_CASE("NFP: the strategy runs the stage, the validation configuration and "
+          "the dry run of its run input, not the HPOTARGET, VALIDATION and "
+          "CHECK of its context",
+          "[solvers][nfp_check][nfp]")
+{
+    fresh_process_state();
+    ScratchDir sd("nfp_input");
+    write_inputs(kOptimizer + kRootLines);
+    const auto before = entries(sd.dir);
+
+    tadah::mlip::fit::RunInput input;
+    input.context = make_ta_context("train.db", "absent.hpo", "absent.val");
+    input.context.add("CHECK", "false");
+    input.stage_file = "config.hpo";
+    input.validation = {"config.val"};
+    input.dry_run = true;
+    tadah::solvers::NfpStrategy nfp;
+
+    const auto check_of = [&](const tadah::mlip::fit::RunInput& in) {
+        std::string summary;
+        int status = -1;
+        {
+            CaptureCout out;
+            status = nfp.run(in).status;
+            summary = out.text.str();
+        }
+        INFO("summary:\n" << summary);
+        CHECK(status == 0);
+        CHECK(entries(sd.dir) == before);
+        CHECK(contains(summary, "tadah hpo --check: config.hpo passed the "
+                                "startup checks"));
+        CHECK(contains(summary, "Data: 1 training structure, 1 validation "
+                                "structure"));
+        CHECK(contains(summary, "No candidate was evaluated and no file was "
+                                "written."));
+    };
+    check_of(input);
+
+    tadah::mlip::fit::RunInput by_lines = input;
+    by_lines.stage = solvers_test::target_stage("config.hpo").node;
+    REQUIRE(by_lines.stage);
+    by_lines.stage_file = "absent.hpo";
+    check_of(by_lines);
+
+    tadah::mlip::fit::RunInput run = input;
+    run.dry_run = false;
+    run.context.remove("CHECK");
+    run.context.add("CHECK", "true");
+    int status = -1;
+    {
+        CaptureCout quiet;
+        status = nfp.run(run).status;
+    }
+    REQUIRE(status == 0);
+    CHECK(fs::exists("train.log"));
+    REQUIRE(fs::exists("best_pot.tadah"));
+    {
+        std::ifstream in("best_pot.tadah");
+        bool has_check = false, records_target = false;
+        for (std::string line; std::getline(in, line);) {
+            std::istringstream ls(line);
+            std::string key;
+            if ((ls >> key) && key == "CHECK") has_check = true;
+            if (line.rfind("# HPOTARGET", 0) == 0 &&
+                contains(line, "absent.hpo"))
+                records_target = true;
+        }
+        CHECK_FALSE(has_check);
+        CHECK(records_target);
+    }
+
+    tadah::mlip::fit::RunInput no_stage = run;
+    no_stage.stage_file.reset();
+    fresh_process_state();
+    const std::string refused =
+        error_of([&] { return nfp.run(no_stage).status; });
+    tadah::core::Context without_target =
+        make_ta_context("train.db", "config.hpo", "config.val");
+    without_target.remove("HPOTARGET");
+    fresh_process_state();
+    const std::string expected =
+        error_of([&] { return tadah::solvers::run_nfp(without_target); });
+    CHECK_FALSE(expected.empty());
+    CHECK(refused == expected);
+}

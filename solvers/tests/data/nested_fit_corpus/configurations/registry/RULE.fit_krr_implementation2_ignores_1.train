@@ -1,0 +1,39 @@
+ATOM H
+WATOM 1.0
+INIT2B true
+INITMB false
+TYPE2B D2_BP 2 2 H H
+CGRID2B 1.0 2.0
+SGRID2B 0.5 1.0
+RCTYPE2B Cut_PT
+RCUT2B 5.0
+MODEL M_KRR Kern_Linear
+SBASIS 2
+
+FITMODE
+    STRATEGY NFP
+    VERBOSE 0
+    DATA
+        ID train
+        DBFILE dummy.db
+    ENDDATA
+    STAGE1
+        TRAINING train
+        OBJECTIVE
+            FORM KERNEL
+            LAMBDA 1e-3
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        FIT   STAGE1.OBJECTIVE.ESIGMA (1) 0.5 2
+        FIT   CGRID2B (1) 0.5 1.5
+        OBJECTIVE
+            PC_ERMSE 0 1
+        ENDOBJECTIVE
+        SOLVER
+            LIB NLOPT
+            ALGO LN_SBPLX
+            MAXEVAL 10
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

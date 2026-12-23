@@ -1,0 +1,102 @@
+# The nested fit of Unit 3, with six properties of the crystal, computed by
+# LAMMPS for every candidate, in the loss. Strained crystals in the training
+# data and a finer pair grid let C44 reach its DFT value; relaxed vacancy
+# cells let Evf reach its. Compressed crystals and a fixed core make the
+# energy rise as atoms come closer.
+CONFIG     ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: one candidate and one script at a time
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_vac_train.tadahdb
+        # The MD cells keep their cubic shape, so they hold no shear of the
+        # crystal near equilibrium. The elastic-response cells do: 29 cells
+        # of 2 atoms, 24 of them strained by 1 or 2 %, few beside the 128
+        # MD cells.
+        DBFILE ../../data/ta_elastic.tadahdb
+        # Fitted to forces, the MD cells leave the vacancy energy about 2 eV
+        # low. The 9 cells of the DFT vacancy formation energy, the perfect
+        # crystal and the relaxation of the vacancy at 0 K, take priority
+        # 300; the elastic cells then need 6000 to hold C11.
+        DBFILE ../../data/ta_vac_relax.tadahdb
+        # No other training cell holds a pair closer than 2.13 Å. The 10
+        # bcc cells of a = 2.00-2.27 Å (pairs from 1.73 Å) give the energy
+        # its rise under compression. Their energies, 31-79 eV/atom above
+        # the crystal, weigh in at priority 1e-4.
+        DBFILE ../../data/ta_eos_short.tadahdb
+        WDBFILE 1 1 6000 300 1e-4
+    ENDDATA
+    # The validation data and the fit of Unit 3.
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb       # (1) solid MD
+        DBFILE ../../data/ta_vac_val.tadahdb      # (2) vacancy MD
+        DBFILE ../../data/ta_strain_max20.tadahdb # (3) compressed crystals
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2             # meV/atom
+            FSIGMA     0.1           # eV/Å
+            SSIGMA     0.5           # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds of Unit 3: explicit ones, and AUTO bounds a factor of 2
+        # either side of the start for the density width.
+        FIT        RCUT2B (1) 6.0 8.0
+        FIT        ta.density.cutoff.radius (1) 3.35 7.0
+        FIT        ta.density.eta (1) AUTO RATIO 2 LOG
+        OBJECTIVE
+            # The timeout bounds slow relaxations without loosening their
+            # tolerances.
+            PC_SCRIPT_TIMEOUT 60
+            # The validation terms of Unit 3, with its accuracies: 2 meV/atom
+            # and 0.1 eV/Å for the MD and vacancy datasets, 10 meV/atom for the
+            # compressed crystals, whose forces are zero by symmetry, and
+            # 0.5 GPa.
+            PC_ERMSE   (1) 0 0.25
+            PC_ERMSE   (2) 0 0.25
+            PC_ERMSE   (3) 0 0.01
+            PC_FRMSE   (1-2) 0 100
+            PC_FRMSE   (3) 0 0
+            PC_SRMSE_GPA 0 4
+            # Six property terms follow: the loss is the mean of nine terms.
+            # Targets are DFT values, with fixed loss-term weights
+            # 1/accuracy^2. Ecoh 0.1 eV/atom (1.2 %) and a0 0.01 Å (0.3 %)
+            # penalise drift of the cohesive energy and crystal volume. a0
+            # relaxes from DFT first, later from the last a0 inside
+            # 3.1-3.5 Å, about 6 % either side of DFT. A relaxation outside
+            # this range fails its evaluation.
+            PC_LAMMPS  --script ../../lammps/ecoh_a0.in \
+                       --hotvar a0 3.1 3.5 3.32011 \
+                       --varloss Ecoh 8.11398 100 --varloss a0 3.32011 1e4
+            # Evf accuracy 1/sqrt(10) eV (10.6 %) exceeds the 0.212 eV from
+            # two cell energies each 2 meV/atom off:
+            # 53*0.002 + (53/54)*54*0.002. vacancy.in uses the DFT a0, not the
+            # relaxed a0 of the potential.
+            PC_LAMMPS  --script ../../lammps/vacancy.in --invar a0_dft 3.32011 \
+                       --varloss Evf 2.9873 10
+            # C11 below C12, or C44 below 0, makes bcc unstable. With 10 GPa
+            # for each constant a potential at either limit pays more than 50
+            # in these terms. elastic.in builds its cell with the a0 of
+            # ecoh_a0.in in this evaluation.
+            PC_LAMMPS  --script ../../lammps/elastic.in \
+                       --varloss C11 264.2 1e-2 --varloss C12 161.5 1e-2 \
+                       --varloss C44 74.8 1e-2
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            MAXEVAL  75           # 25 per fitted value, as in Units 2 and 3
+            STEP     0.25         # first steps: a quarter range, as in Unit 3
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

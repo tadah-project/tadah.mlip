@@ -1,0 +1,2 @@
+line 22 of c3.hpo: WARM: the seed file '../../tutorial/unit2/pot_nfp.tadah' cannot be opened (a relative path is read from the working directory)
+Line:         METHOD            WARM ../../tutorial/unit2/pot_nfp.tadah

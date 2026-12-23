@@ -1,0 +1,8 @@
+Quantity,Value
+Best loss (anneal.train),20.593
+Best loss (anneal_pt_calibrate.train),22.415
+Best loss (anneal_pt.train),20.373
+Best RCUT2B (Å) (anneal_pt.train),6.543
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (anneal_pt.train),4.012
+Best TA.DENSITY.ETA (Å^-2) (anneal_pt.train),0.08329
+Calibrated T_HOT (anneal_pt_calibrate.train),0.2078

@@ -1,0 +1,31 @@
+POTENTIAL_FORMAT 1
+# The D2_LJ potential of ta_lj_cutdummy.tadah (the Tadah! 2.0.0 quickstart
+# potential) with a Cut_Cos taper instead of Cut_Dummy: phi and phi' go to
+# zero at the cutoff (tapered-cutoff floor).
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_cutcos.tadah -o ta_lj_cutcos.tadah
+# The FITMODE block is reconstructed from the lines of old/ta_lj_cutcos.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA     0
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Ta
+BIAS              false
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_KRR   Kern_Linear
+NORM              false
+RCTYPE2B          Cut_Cos
+RCUT2B            6.5
+TYPE2B            D2_LJ   Ta   Ta
+WATOM             73
+WEIGHTS           14.2042133493187652   2604.39696519118615

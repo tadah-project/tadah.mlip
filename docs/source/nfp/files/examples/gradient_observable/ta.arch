@@ -1,0 +1,33 @@
+# The pair and many-body terms of Unit 2. RCUT2B, the density's RADIUS and
+# ETA hold the best values of the Unit 2 nested fit: the refinement starts
+# there.
+INIT2B     true
+TYPE2B     D2_Blip5 17 17 Ta Ta
+RCTYPE2B   Cut_Poly7
+RCUT2B     6.6713440355092386
+CGRID2B    LIN 17 2.0 6.0
+SGRID2B    LIN 17 3.0 3.0
+
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    FORM NONNEG
+    CENTRES 0.0
+    ETA 0.13940917389476792
+    AMPLITUDES 1.0
+    CUTOFF
+      TYPE Cut_Poly7
+      RADIUS 4.284194593988174
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    BASIS Blip5
+    CENTRES 0 1 2 3 4 5 6 7 8 9 10
+    ETA 1 1 1 1 1 1 1 1 1 1 1
+    REFERENCE ZERO
+  ENDEMBEDDING
+ENDDESCRIPTOR
+WATOM      3.0
+
+MODEL      M_BLR BF_Linear

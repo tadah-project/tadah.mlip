@@ -1,0 +1,12 @@
+# Training configuration (--config): bcc Ta, solid MD and compressed
+# crystals, energies, forces and stresses. The architecture of the page.
+DBFILE     ../../data/ta_md_train.tadahdb
+DBFILE     ../../data/ta_strain_max20.tadahdb
+FORCE      true
+STRESS     true
+ESIGMA     2              # meV/atom
+FSIGMA     0.1            # eV/Å
+SSIGMA     0.5            # GPa
+CONFIG     ../../tutorial/unit2/ta.arch
+OALGO      3
+LAMBDA     -1

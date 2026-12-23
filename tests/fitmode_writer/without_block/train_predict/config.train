@@ -1,0 +1,14 @@
+DBFILE   tdata.db
+
+INIT2B   true
+TYPE2B   D2_Blip5 4 4 Ta Ta    # few coefficients: a baseline
+RCTYPE2B Cut_Poly7             # smooth to the 3rd derivative at RCUT2B
+RCUT2B   5.0                   # the first three neighbour shells
+SGRID2B  GEOM 4 0.15 1.5
+CGRID2B  LIN 4 1.0 5.0
+
+MODEL    M_BLR BF_Linear
+LAMBDA   1e-7                  # a small ridge: the fit follows the data
+OALGO    1
+BIAS     true                  # the blips need not carry the cohesive
+                               # energy

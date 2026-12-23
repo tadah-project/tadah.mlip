@@ -1,0 +1,29 @@
+# For description of KEYS and corresponding values  see Config documentation:
+# https://ta-dah.readthedocs.io/en/latest/config.html
+
+DBFILE tdata.db
+
+ATOM Ta
+WATOM 73
+
+INIT2B true
+TYPE2B D2_Blip5 4 4 Ta Ta
+RCTYPE2B Cut_Poly7
+
+RCUT2B 5.0
+
+FORCE false
+STRESS true
+
+SGRID2B -2 4 0.15 1.5
+CGRID2B -1 4 1.0 5.0
+
+LAMBDA 0
+BIAS true
+NORM false
+VERBOSE 1
+
+NUMERIC 14
+
+ESIGMA 1     # energies per atom to 1 meV/atom (the default)
+SSIGMA 0.5   # stresses to 0.5 GPa (the default)

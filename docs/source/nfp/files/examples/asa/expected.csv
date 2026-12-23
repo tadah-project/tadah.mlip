@@ -1,0 +1,11 @@
+Quantity,Value
+Best loss (config.train),17.912
+Best loss (threads.train),19.683
+Best RCUT2B (Å) (config.train),6.575
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),5.666
+Best TA.DENSITY.CENTRES (Å) (config.train),1.34
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.967
+Best RCUT2B (Å) (threads.train),6.597
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (threads.train),4.048
+Best TA.DENSITY.CENTRES (Å) (threads.train),0.778
+Best TA.DENSITY.ETA (Å^-2) (threads.train),0.1752

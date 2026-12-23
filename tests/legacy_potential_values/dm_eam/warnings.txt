@@ -1,0 +1,1 @@
+DM_EAM (TYPEMB): C^1 at the points of its tables; tadah expand writes the potential of the SETFL file in C^4 forms

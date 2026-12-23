@@ -1,0 +1,5 @@
+# Training configuration (--config): Unit 2's, with the hot, liquid and
+# 400 GPa snapshots added at a priority of 0.01.
+CONFIG     ../unit2/c3.train
+DBFILE     ../../data/ta_md_ext_train.tadahdb  # 112 snapshots
+WDBFILE    1 1 0.01

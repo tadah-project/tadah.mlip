@@ -1,0 +1,15 @@
+CONFIG pot.tadah
+
+FITMODE
+    DATA
+        DBFILE   db.train db.predict
+        WDBFILE  1 0.5
+        EFILTER  -9 -2
+    ENDDATA
+    STAGE1
+        OBJECTIVE
+            LAMBDA  1e-07
+            STRESS  true
+        ENDOBJECTIVE
+    ENDSTAGE1
+ENDFITMODE

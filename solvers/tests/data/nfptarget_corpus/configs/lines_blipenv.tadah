@@ -1,0 +1,5 @@
+CONFIG lines_blipenv_pot.tadah
+DBFILE dummy.db
+VERBOSE 0
+OALGO 4
+LAMBDA 1e-3

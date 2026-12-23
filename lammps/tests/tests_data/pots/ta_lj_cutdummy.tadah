@@ -1,0 +1,35 @@
+POTENTIAL_FORMAT 1
+# Ta D2_LJ, Cut_Dummy at RCUT2B 6.5, M_KRR Kern_Linear, fitted to the
+# energies of the docs quickstart dataset: the Quick Start potential that
+# Tadah! 2.0.0 shipped (docs/source/quickstart/pot.tadah of that release;
+# the quickstart now ships a D2_Blip + DM_mBlipEnv model). A linear,
+# single-species, pure two-body potential: it takes the pair-collapse fast path.
+# The lines of the keys EWEIGHT, FWEIGHT, SWEIGHT and UNCERTAINTY, which
+# Tadah! 2.0.0 retired and no load of a potential reads, are left out.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_cutdummy.tadah -o ta_lj_cutdummy.tadah
+# The FITMODE block is reconstructed from the lines of old/ta_lj_cutdummy.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA     0
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Ta
+BIAS              false
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_KRR   Kern_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCUT2B            6.5
+TYPE2B            D2_LJ   Ta   Ta
+WATOM             73
+WEIGHTS           14.2042133493187652   2604.39696519118615

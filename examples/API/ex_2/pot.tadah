@@ -1,0 +1,16 @@
+POTENTIAL_FORMAT 1
+ATOM              Ta
+BIAS              true
+CGRID2B           LIN   4   1   5
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Poly7
+RCUT2B            5
+SGRID2B           GEOM   4   0.149999999999999994   1.5
+TYPE2B            D2_Blip5   4   4   Ta   Ta
+WATOM             73
+WEIGHTS           -5.20253730605793852   0.0450876731245994158   -0.0180276727236223996   -0.0559715334923998192   0.135757890049667512
+

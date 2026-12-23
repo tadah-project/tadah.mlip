@@ -1,0 +1,37 @@
+# The configuration of the search of check_lammps_library.py (build): bcc
+# Ta, energies only, a pair term of nine D2_Blip5 functions under Cut_PT,
+# and in STAGE2 two grid points of the pair cutoff, whose loss
+# holds the cohesive energy and the lattice constant of bcc Ta that LAMMPS
+# computes with pair_style tadah (ecoh_a0.in of the Nested Fitting
+# tutorial). The check copies the dataset and ecoh_a0.in beside this file.
+INIT2B     true
+TYPE2B     D2_Blip5 9 9 Ta Ta
+RCTYPE2B   Cut_PT
+RCUT2B     5.3
+CGRID2B    LIN 9 2.0 4.0
+SGRID2B    LIN 9 2.25 2.25
+MODEL      M_BLR BF_Linear
+
+FITMODE
+    STRATEGY NFP
+    WORKERS 1
+    DATA
+        ID train
+        DBFILE     ta_eos_train.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING train
+    ENDSTAGE1
+    STAGE2
+        FIT        RCUT2B (1) 5.0 5.5
+        OBJECTIVE
+            PC_LAMMPS  --script ecoh_a0.in --hotvar a0 3.1 3.5 3.32011 \
+           --varloss Ecoh 8.11398 100 --varloss a0 3.32011 1e4
+        ENDOBJECTIVE
+        SOLVER
+            LIB    TADAH
+            ALGO   GRID
+            PARAM  GRID_POINTS 2
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

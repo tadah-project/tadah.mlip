@@ -1,0 +1,42 @@
+POTENTIAL_FORMAT 1
+# ta_lj_ream.tadah with a fifth DM_REAM density Blip, 0.002 wide (eta 2000),
+# centred at 5.9996 inside the top rho table segment below RCUTMB 6.0
+# (Cut_Dummy, so the cutoff does not damp it). No cubic Hermite table on the
+# 8192-node grid follows it, so the rho table misses the collapse tolerance
+# already in its top segment; the phi table is the certified one of
+# ta_lj_ream.tadah.
+# RHOFORM SIGNED, as ta_lj_ream.tadah.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_ream_rho_uncertifiable.tadah -o ta_lj_ream_rho_uncertifiable.tadah
+# Not known: the reference of the embedding function of the fit of old/ta_lj_ream_rho_uncertifiable.tadah, a DM_REAM potential without EMBF0: ta_lj_ream_rho_uncertifiable.tadah has EMBF0 ZERO, as a load of old/ta_lj_ream_rho_uncertifiable.tadah takes it; for a fit in the raw basis the line EMBF0 FREE in its place gives the results of the fit
+# The FITMODE block is reconstructed from the lines of old/ta_lj_ream_rho_uncertifiable.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA            0
+#         ENDOBJECTIVE
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+AMPGRIDMB         0.400000000000000022   0.25   0.119999999999999996   0.0500000000000000028   0.299999999999999989
+ATOM              Ta
+BIAS              false
+CEMBFUNC          0   0.400000000000000022   0.800000000000000044   1.19999999999999996   1.60000000000000009
+CGRIDMB           1   2   3   4   5.99960000000000004
+DIMER             false   0   false
+EMBF0             ZERO
+INIT2B            true
+INITMB            true
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCTYPEMB          Cut_Dummy
+RCUT2B            6.5
+RCUTMB            6
+RHOFORM           SIGNED
+SEMBFUNC          1.5   1.5   1.5   1.5   1.5
+SGRIDMB           1   1   1   1   2000
+TYPE2B            D2_LJ   Ta   Ta
+TYPEMB            DM_REAM   0   5   5   5   5   5   0   0   Ta   Ta
+WATOM             1
+WEIGHTS           1036.9075745002699   190120.978458956582   -1.19999999999999996   -0.900000000000000022   -0.599999999999999978   -0.299999999999999989   0.100000000000000006

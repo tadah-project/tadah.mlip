@@ -1,0 +1,12 @@
+# Training configuration (--config): Unit 2's data and fit, the
+# architecture of the page.
+DBFILE     ../../data/ta_md_train.tadahdb  # 88 snapshots, 0-250 GPa
+DBFILE     ../../data/ta_strain_max20.tadahdb
+FORCE      true
+STRESS     true
+ESIGMA     2              # meV/atom
+FSIGMA     0.1            # eV/Å
+SSIGMA     0.5            # GPa
+CONFIG     ta.arch
+OALGO      3
+LAMBDA     -1

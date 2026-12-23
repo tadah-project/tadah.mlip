@@ -1,0 +1,7 @@
+optim CGRID2B (1) 0.5 1.5
+pc_ermse 0 1
+solver
+lib NLOPT
+algo LN_SBPLX
+maxeval 10
+endsolver

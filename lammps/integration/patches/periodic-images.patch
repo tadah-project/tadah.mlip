@@ -1,0 +1,100 @@
+SPDX-License-Identifier: GPL-2.0-only
+
+A patch of LAMMPS, src/atom_vec.cpp, which each LAMMPS build with the
+ML-TADAH integration compiles (cmake/TadahSources.cmake lists it). Like
+LAMMPS, it is distributed under the GNU General Public License, version 2.
+
+In an orthogonal box with periodic boundaries, the periodic image of an atom
+on a lower face of the box, x + (xhi - xlo), can round to just below the
+upper face. LAMMPS then bins that ghost atom among the owned atoms
+(NBin::coord2bin()), and a half neighbor list with newton on, built with
+`neighbor bin` or `neighbor multi`, stores neither copy of some pairs: the
+energy and the pressure are wrong, with no message. `fix box/relax` leaves
+an atom created at the lattice origin on the lower faces.
+
+With the patch, the communication of the ghost atoms (AtomVec::pack_border()
+and pack_border_vel(), which LAMMPS calls before it bins them) puts the
+image of an atom shifted across a periodic boundary at or beyond the face it
+crossed. It changes no other coordinate, bit for bit, and leaves triclinic
+boxes as they are. The forward communication between two builds of the
+neighbor lists keeps x + (xhi - xlo), a few units in the last place from
+the face.
+
+--- a/src/atom_vec.cpp
++++ b/src/atom_vec.cpp
+@@ -23,7 +23,9 @@
+ #include "memory.h"
+ #include "modify.h"
+ 
++#include <cmath>
+ #include <cstring>
++#include <limits>
+ 
+ using namespace LAMMPS_NS;
+ 
+@@ -791,6 +793,26 @@
+   }
+ }
+ 
++/* ----------------------------------------------------------------------
++   coordinate x in dimension dim of the image of an atom that pbc shifts
++   across a periodic boundary (Tadah! patch, applied by the ML-TADAH
++   integration): in an orthogonal box an image shifted up lies at or above
++   the upper face and one shifted down lies below the lower face, also
++   where the floating-point sum rounds it to the inside of the box, as for
++   an atom on the lower face. NBin::coord2bin() puts a ghost atom inside
++   the box into a bin of the owned atoms, and a half neighbor list with
++   newton on then stores neither copy of some pairs of that ghost.
++------------------------------------------------------------------------- */
++
++static double border_coord(const Domain *domain, int dim, int pbc, double x)
++{
++  if (domain->triclinic || pbc == 0) return x;
++  if (pbc > 0 && x < domain->boxhi[dim]) return domain->boxhi[dim];
++  if (pbc < 0 && x >= domain->boxlo[dim])
++    return std::nextafter(domain->boxlo[dim], std::numeric_limits<double>::lowest());
++  return x;
++}
++
+ /* ---------------------------------------------------------------------- */
+ 
+ int AtomVec::pack_border(int n, int *list, double *buf, int pbc_flag, int *pbc)
+@@ -822,9 +844,9 @@
+     }
+     for (i = 0; i < n; i++) {
+       j = list[i];
+-      buf[m++] = x[j][0] + dx;
+-      buf[m++] = x[j][1] + dy;
+-      buf[m++] = x[j][2] + dz;
++      buf[m++] = border_coord(domain, 0, pbc[0], x[j][0] + dx);
++      buf[m++] = border_coord(domain, 1, pbc[1], x[j][1] + dy);
++      buf[m++] = border_coord(domain, 2, pbc[2], x[j][2] + dz);
+       buf[m++] = ubuf(tag[j]).d;
+       buf[m++] = ubuf(type[j]).d;
+       buf[m++] = ubuf(mask[j]).d;
+@@ -926,9 +948,9 @@
+     if (!deform_vremap) {
+       for (i = 0; i < n; i++) {
+         j = list[i];
+-        buf[m++] = x[j][0] + dx;
+-        buf[m++] = x[j][1] + dy;
+-        buf[m++] = x[j][2] + dz;
++        buf[m++] = border_coord(domain, 0, pbc[0], x[j][0] + dx);
++        buf[m++] = border_coord(domain, 1, pbc[1], x[j][1] + dy);
++        buf[m++] = border_coord(domain, 2, pbc[2], x[j][2] + dz);
+         buf[m++] = ubuf(tag[j]).d;
+         buf[m++] = ubuf(type[j]).d;
+         buf[m++] = ubuf(mask[j]).d;
+@@ -942,9 +964,9 @@
+       dvz = pbc[2] * h_rate[2];
+       for (i = 0; i < n; i++) {
+         j = list[i];
+-        buf[m++] = x[j][0] + dx;
+-        buf[m++] = x[j][1] + dy;
+-        buf[m++] = x[j][2] + dz;
++        buf[m++] = border_coord(domain, 0, pbc[0], x[j][0] + dx);
++        buf[m++] = border_coord(domain, 1, pbc[1], x[j][1] + dy);
++        buf[m++] = border_coord(domain, 2, pbc[2], x[j][2] + dz);
+         buf[m++] = ubuf(tag[j]).d;
+         buf[m++] = ubuf(type[j]).d;
+         buf[m++] = ubuf(mask[j]).d;

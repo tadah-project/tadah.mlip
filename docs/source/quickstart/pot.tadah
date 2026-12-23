@@ -1,0 +1,85 @@
+POTENTIAL_FORMAT 1
+# --- training record (no key is read from it) ---
+# FITMODE
+#     STRATEGY SINGLE
+#     VERBOSE 1
+#     NUMERIC 18
+#     OUTFILE pot_single.tadah
+#     AUDIT off
+#     AUDIT_SAMPLE 256
+#     ESHIFT_ATOM false
+#     ESHIFT_DBATOM false
+#     DATA
+#         DBFILE db.train
+#         WDBFILE 1
+#         ZERO_COM_FORCE false
+#     ENDDATA
+#     STAGE1
+#         FIT LINEAR
+#         OBJECTIVE
+#             FORM SUM
+#             ENERGY true
+#             FORCE false
+#             STRESS true
+#             ESIGMA 1
+#             FSIGMA 0.1 0
+#             SSIGMA 0.5 0
+#             ENORM ATOM
+#             LAMBDA 1e-7
+#             ALPHA 1.0
+#             BETA 1.0
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#             RANK_TOL 1e-8
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# Fit balance: LAMBDA 1e-07; 25 coefficients, rank 24
+#   error scales: ESIGMA 1 meV/atom; SSIGMA 0.5 0 GPa
+#   quantity  dataset     n      RMSE  unit       r/sigma     share     gamma
+#   energy    all       500   0.02844  meV/atom   0.02844    0.5251     10.52
+#   stress    all      3000  0.004508  GPa       0.009016    0.4749     13.47
+#   prior                                                  2.59e-06  3.20e-04
+# --- end of training record ---
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    CENTRES 6
+    ETA 0.05
+    FORM NONNEG
+    AMPLITUDES 1
+    CUTOFF
+      TYPE Cut_Poly7
+      RADIUS 5.3
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    BASIS Blip5
+    CENTRES 0.5 0.75 1 1.25 1.5
+    ETA 3 3 3 3 3
+    REFERENCE ZERO
+    ENVELOPE
+      TYPE OFF
+    ENDENVELOPE
+  ENDEMBEDDING
+ENDDESCRIPTOR
+ATOM              Ta
+BIAS              false
+CGRID2B           2   2.14736842105263159   2.29473684210526319   2.44210526315789478   2.58947368421052637   2.73684210526315796   2.88421052631578956   3.03157894736842071   3.17894736842105274   3.32631578947368389   3.47368421052631593   3.62105263157894708   3.76842105263157867   3.91578947368421026   4.06315789473684141   4.21052631578947345   4.35789473684210549   4.50526315789473664   4.65263157894736779   4.79999999999999982
+DIMER             false   0   false
+INIT2B            true
+INITMB            true
+LSCALE            1
+MODEL             M_KRR   Kern_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCUT2B            5.29999999999999982
+SGRID2B           6   6   6   6   6   6   6   6   6   6   6   6   6   6   6   6   6   6   6   6
+TYPE2B            D2_Blip5   20   20   Ta   Ta
+TYPEMB            @ta
+WATOM             0.327546999999999977
+WEIGHTS           4.64933490576889033e-06   0.430545593100481794   -0.296169376597505474   -0.824204638277280077   -1.07533916311697886   -1.18552957686030624   -1.18520706751227656   -1.13291756387128606   -1.02359161086750894   -0.864197220200538463   -0.672532526874332848   -0.477322858128831573   -0.301214620578579728   -0.16713064406529049   -0.071040514317468717   -0.0182128500022940842   0.00458744898419222169   0.00976847387124979427   0.00667557925444739464   0.00258989096316837586   -2.10736340297805702   -1.62548083245735286   -1.37454512863360878   -1.47487029550478965   -0.152592012088237555
+

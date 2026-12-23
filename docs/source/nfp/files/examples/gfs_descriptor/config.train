@@ -1,0 +1,64 @@
+# Unit 5's bounds, fitted by one global solver that needs only
+# the bounds, a budget and its start points.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    # One worker makes GFS repeatable for the same files and build. With
+    # more workers, completion timing can change its choices.
+    WORKERS    1
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # Unit 5's bounds and fixed L2 loss-term weights, chosen from the pair
+        # blips, the neighbour shells and the accuracies, so that the runs
+        # compare.
+        FIT        RCUT2B (1) 6.0 8.0
+        FIT        ta.density.cutoff.radius (1) 3.3 8.0
+        FIT        ta.density.eta (1) 0.01 1.0 LOG
+        OBJECTIVE
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        # No single starting point, no step and no budget split between two
+        # phases.
+        SOLVER
+            LIB      DLIB
+            ALGO     GFS
+            # The budget matches Unit 5's random baseline: 60 evaluations per
+            # fitted value, including the eight starting points.
+            MAXEVAL  180
+            INIT
+                # Eight points spread between the bounds take the place of a
+                # start value and use under 5 % of the budget. The fitted
+                # values of ta.arch are not evaluated.
+                METHOD   SOBOL 8
+                # INIT SEED selects a Sobol block: here points 16-23, counting
+                # the origin as point 0. A solver-level SEED is refused by
+                # GFS.
+                SEED     1
+            ENDINIT
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

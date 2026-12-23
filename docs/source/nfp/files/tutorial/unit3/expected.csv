@@ -1,0 +1,8 @@
+Quantity,Value
+Best loss,29.757
+Best RCUT2B (Å),8.00
+Best TA.DENSITY.CUTOFF.RADIUS (Å),4.014
+Best TA.DENSITY.ETA (Å^-2),0.0856
+Energy RMSE ta_md_test (meV/atom),22.06
+Force RMSE ta_md_test (eV/Å),0.3131
+Stress RMSE ta_md_test (GPa),1.553

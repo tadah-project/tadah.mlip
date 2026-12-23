@@ -1,0 +1,63 @@
+# The bounds, loss and budget of config.train, with four
+# evaluations at a time. Batches of four change the sequence of points, and
+# so the result.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    4          # one worker for each point of a complete batch
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds and the loss of config.train.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        FIT        ta.density.centres (1) 0.0 2.1499
+        OBJECTIVE
+            # Fixed accuracies set the L2 loss-term weights, as in Unit 2.
+            PC_ERMSE   0 0.25         # 1/(2 meV/atom)^2
+            PC_FRMSE   0 100          # 1/(0.1 eV/Å)^2
+            PC_SRMSE_GPA 0 4          # 1/(0.5 GPa)^2
+        ENDOBJECTIVE
+        SOLVER
+            LIB      ASA
+            ALGO     ASA
+            MAXEVAL  400          # the budget of config.train
+            SEED     1
+            # ASA rescales its temperatures after each batch in which the count
+            # of generated points reaches a multiple of 80. Batches of four end
+            # on 80, 160, 240 and 320, so the four rescalings come at the counts
+            # of config.train, at five evaluations each: the best point and one
+            # probe per fitted value.
+            PARAM    Generated_Frequency_Modulus 80
+            # Four points are proposed together, independently of the worker
+            # count. Gener_Mov_Avr 0 prevents resizing, keeping complete batches
+            # at four. Rows and bests follow the order in which ASA proposes the
+            # points, so WORKERS 1, 2 and 4 give the same losses, points and
+            # best potential.
+            PARAM    Gener_Block 4
+            PARAM    Gener_Mov_Avr 0
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

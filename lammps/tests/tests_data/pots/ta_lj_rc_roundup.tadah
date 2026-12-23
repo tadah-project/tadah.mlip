@@ -1,0 +1,32 @@
+POTENTIAL_FORMAT 1
+# The D2_LJ potential of ta_lj_cutdummy.tadah (the Tadah! 2.0.0 quickstart
+# potential) with RCUT2B 7.999751989661364: for this cutoff and nr = 2048,
+# 4096, 8192 and 16384, (nr-1)*(rc/(nr-1)) rounds ABOVE rc, so a table node
+# computed as k*dr at k = nr-1 lies beyond the cutoff.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_rc_roundup.tadah -o ta_lj_rc_roundup.tadah
+# The FITMODE block is reconstructed from the lines of old/ta_lj_rc_roundup.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA     0
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Ta
+BIAS              false
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_KRR   Kern_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCUT2B            7.999751989661364
+TYPE2B            D2_LJ   Ta   Ta
+WATOM             73
+WEIGHTS           14.2042133493187652   2604.39696519118615

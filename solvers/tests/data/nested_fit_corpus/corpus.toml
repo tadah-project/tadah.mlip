@@ -1,0 +1,2912 @@
+# The frozen corpus of nested fits: each input of the corpus of the writer
+# (tests/data/nfptarget_corpus) but those of the pages and those that the
+# parser of `tadah hpo` refuses, written by the writer as one configuration
+# with a FITMODE block (configurations/<name>.train), and what the parser of
+# STAGE2 of `tadah train` gives for it (expected/: <name>.dump the
+# description of the parse, <name>.stdout and <name>.stderr what the read
+# printed, where stdout or stderr is true), rewritten from what the corpus
+# of the writer holds. tests/test_nested_fit_corpus.cpp reads every input
+# and compares. Written by `tests/nested_fit_corpus.py write` (its docstring
+# gives the fields and the rules); it is never written from a parse.
+
+[[input]]
+id = "solvers-data:ta/target_files/anneal.hpo"
+origin = "solvers/tests/data/ta/target_files/anneal.hpo"
+name = "solvers-data/ta_target_files_anneal.hpo"
+written_as = "anneal.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/anneal_corana.hpo"
+origin = "solvers/tests/data/ta/target_files/anneal_corana.hpo"
+name = "solvers-data/ta_target_files_anneal_corana.hpo"
+written_as = "anneal_corana.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/anneal_pa.hpo"
+origin = "solvers/tests/data/ta/target_files/anneal_pa.hpo"
+name = "solvers-data/ta_target_files_anneal_pa.hpo"
+written_as = "anneal_pa.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/anneal_pt.hpo"
+origin = "solvers/tests/data/ta/target_files/anneal_pt.hpo"
+name = "solvers-data/ta_target_files_anneal_pt.hpo"
+written_as = "anneal_pt.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/asa.hpo"
+origin = "solvers/tests/data/ta/target_files/asa.hpo"
+name = "solvers-data/ta_target_files_asa.hpo"
+written_as = "asa.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/dlib_bfgs.hpo"
+origin = "solvers/tests/data/ta/target_files/dlib_bfgs.hpo"
+name = "solvers-data/ta_target_files_dlib_bfgs.hpo"
+written_as = "dlib_bfgs.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/dm_ream_embf0.hpo"
+origin = "solvers/tests/data/ta/target_files/dm_ream_embf0.hpo"
+name = "solvers-data/ta_target_files_dm_ream_embf0.hpo"
+written_as = "dm_ream_embf0.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/failprobe_grading.hpo"
+origin = "solvers/tests/data/ta/target_files/failprobe_grading.hpo"
+name = "solvers-data/ta_target_files_failprobe_grading.hpo"
+written_as = "failprobe_grading.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/fixweight_mixed.hpo"
+origin = "solvers/tests/data/ta/target_files/fixweight_mixed.hpo"
+name = "solvers-data/ta_target_files_fixweight_mixed.hpo"
+written_as = "fixweight_mixed.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/fixweight_no_dbfile.hpo"
+origin = "solvers/tests/data/ta/target_files/fixweight_no_dbfile.hpo"
+name = "solvers-data/ta_target_files_fixweight_no_dbfile.hpo"
+written_as = "fixweight_no_dbfile.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/init_chain.hpo"
+origin = "solvers/tests/data/ta/target_files/init_chain.hpo"
+name = "solvers-data/ta_target_files_init_chain.hpo"
+written_as = "init_chain.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+copies = [{ "from" = "../common/config.tadah", "to" = "seed_pot.tadah" }]
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/init_lhs_multistart.hpo"
+origin = "solvers/tests/data/ta/target_files/init_lhs_multistart.hpo"
+name = "solvers-data/ta_target_files_init_lhs_multistart.hpo"
+written_as = "init_lhs_multistart.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/init_random.hpo"
+origin = "solvers/tests/data/ta/target_files/init_random.hpo"
+name = "solvers-data/ta_target_files_init_random.hpo"
+written_as = "init_random.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/init_sobol_gfs.hpo"
+origin = "solvers/tests/data/ta/target_files/init_sobol_gfs.hpo"
+name = "solvers-data/ta_target_files_init_sobol_gfs.hpo"
+written_as = "init_sobol_gfs.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/init_warm.hpo"
+origin = "solvers/tests/data/ta/target_files/init_warm.hpo"
+name = "solvers-data/ta_target_files_init_warm.hpo"
+written_as = "init_warm.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+copies = [{ "from" = "../common/config.tadah", "to" = "seed_pot.tadah" }]
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/invar_outvar.hpo"
+origin = "solvers/tests/data/ta/target_files/invar_outvar.hpo"
+name = "solvers-data/ta_target_files_invar_outvar.hpo"
+written_as = "invar_outvar.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/mlsl_inner.hpo"
+origin = "solvers/tests/data/ta/target_files/mlsl_inner.hpo"
+name = "solvers-data/ta_target_files_mlsl_inner.hpo"
+written_as = "mlsl_inner.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+stderr = true
+
+[[input]]
+id = "solvers-data:ta/target_files/nlopt_sbplx_step.hpo"
+origin = "solvers/tests/data/ta/target_files/nlopt_sbplx_step.hpo"
+name = "solvers-data/ta_target_files_nlopt_sbplx_step.hpo"
+written_as = "nlopt_sbplx_step.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/optim_auto.hpo"
+origin = "solvers/tests/data/ta/target_files/optim_auto.hpo"
+name = "solvers-data/ta_target_files_optim_auto.hpo"
+written_as = "optim_auto.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/pc_isolation.hpo"
+origin = "solvers/tests/data/ta/target_files/pc_isolation.hpo"
+name = "solvers-data/ta_target_files_pc_isolation.hpo"
+written_as = "pc_isolation.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/pc_observable.hpo"
+origin = "solvers/tests/data/ta/target_files/pc_observable.hpo"
+name = "solvers-data/ta_target_files_pc_observable.hpo"
+written_as = "pc_observable.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/per_dataset_targets.hpo"
+origin = "solvers/tests/data/ta/target_files/per_dataset_targets.hpo"
+name = "solvers-data/ta_target_files_per_dataset_targets.hpo"
+written_as = "per_dataset_targets.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/prestage.hpo"
+origin = "solvers/tests/data/ta/target_files/prestage.hpo"
+name = "solvers-data/ta_target_files_prestage.hpo"
+written_as = "prestage.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/restart.hpo"
+origin = "solvers/tests/data/ta/target_files/restart.hpo"
+name = "solvers-data/ta_target_files_restart.hpo"
+written_as = "restart.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/skip_above.hpo"
+origin = "solvers/tests/data/ta/target_files/skip_above.hpo"
+name = "solvers-data/ta_target_files_skip_above.hpo"
+written_as = "skip_above.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/tadah_grid.hpo"
+origin = "solvers/tests/data/ta/target_files/tadah_grid.hpo"
+name = "solvers-data/ta_target_files_tadah_grid.hpo"
+written_as = "tadah_grid.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "solvers-data:ta/target_files/tadah_random.hpo"
+origin = "solvers/tests/data/ta/target_files/tadah_random.hpo"
+name = "solvers-data/ta_target_files_tadah_random.hpo"
+written_as = "tadah_random.train"
+tree = "trees/solvers-data/ta"
+cwd = "target_files"
+stdout = true
+
+[[input]]
+id = "registry:LEXING:0"
+origin = "nfptarget.toml (LEXING, example 1)"
+name = "registry/LEXING_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LEXING:1"
+origin = "nfptarget.toml (LEXING, example 2)"
+name = "registry/LEXING_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LEXING:2"
+origin = "nfptarget.toml (LEXING, example 3)"
+name = "registry/LEXING_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM:0"
+origin = "nfptarget_lines.toml (OPTIM, example 1)"
+name = "registry/OPTIM_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM:1"
+origin = "nfptarget_lines.toml (OPTIM, example 2)"
+name = "registry/OPTIM_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM:2"
+origin = "nfptarget_lines.toml (OPTIM, example 3)"
+name = "registry/OPTIM_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM:3"
+origin = "nfptarget_lines.toml (OPTIM, example 4)"
+name = "registry/OPTIM_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LAMMPS_SCRIPT:0"
+origin = "nfptarget_lines.toml (LAMMPS_SCRIPT, example 1)"
+name = "registry/LAMMPS_SCRIPT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.OPTIMIZER:0"
+origin = "nfptarget.toml (BLOCK.OPTIMIZER, example 1)"
+name = "registry/BLOCK.OPTIMIZER_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.SOLVER:0"
+origin = "nfptarget.toml (BLOCK.SOLVER, example 1)"
+name = "registry/BLOCK.SOLVER_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.SOLVER:1"
+origin = "nfptarget.toml (BLOCK.SOLVER, example 2)"
+name = "registry/BLOCK.SOLVER_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.SOLVER:2"
+origin = "nfptarget.toml (BLOCK.SOLVER, example 3)"
+name = "registry/BLOCK.SOLVER_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.SOLVER:3"
+origin = "nfptarget.toml (BLOCK.SOLVER, example 4)"
+name = "registry/BLOCK.SOLVER_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.OBJECTIVE:0"
+origin = "nfptarget.toml (BLOCK.OBJECTIVE, example 1)"
+name = "registry/BLOCK.OBJECTIVE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.OBJECTIVE:1"
+origin = "nfptarget.toml (BLOCK.OBJECTIVE, example 2)"
+name = "registry/BLOCK.OBJECTIVE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.STRATEGY:0"
+origin = "nfptarget.toml (BLOCK.STRATEGY, example 1)"
+name = "registry/BLOCK.STRATEGY_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.INIT:0"
+origin = "nfptarget.toml (BLOCK.INIT, example 1)"
+name = "registry/BLOCK.INIT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.INIT:1"
+origin = "nfptarget.toml (BLOCK.INIT, example 2)"
+name = "registry/BLOCK.INIT_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.NOISE:0"
+origin = "nfptarget.toml (BLOCK.NOISE, example 1)"
+name = "registry/BLOCK.NOISE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.EXPLORE:0"
+origin = "nfptarget.toml (BLOCK.EXPLORE, example 1)"
+name = "registry/BLOCK.EXPLORE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.REFINE:0"
+origin = "nfptarget.toml (BLOCK.REFINE, example 1)"
+name = "registry/BLOCK.REFINE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.INNER:0"
+origin = "nfptarget.toml (BLOCK.INNER, example 1)"
+name = "registry/BLOCK.INNER_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:BLOCK.RESTART:0"
+origin = "nfptarget.toml (BLOCK.RESTART, example 1)"
+name = "registry/BLOCK.RESTART_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FAILSCORE:0"
+origin = "nfptarget.toml (ROOT.FAILSCORE, example 1)"
+name = "registry/ROOT.FAILSCORE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_SCRIPT_TIMEOUT:0"
+origin = "nfptarget.toml (ROOT.PC_SCRIPT_TIMEOUT, example 1)"
+name = "registry/ROOT.PC_SCRIPT_TIMEOUT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_SCRIPT_TIMEOUT:1"
+origin = "nfptarget.toml (ROOT.PC_SCRIPT_TIMEOUT, example 2)"
+name = "registry/ROOT.PC_SCRIPT_TIMEOUT_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_SCRIPT_TIMEOUT:2"
+origin = "nfptarget.toml (ROOT.PC_SCRIPT_TIMEOUT, example 3)"
+name = "registry/ROOT.PC_SCRIPT_TIMEOUT_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.MAXTIME:0"
+origin = "nfptarget.toml (ROOT.MAXTIME, example 1)"
+name = "registry/ROOT.MAXTIME_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ISOLATION:0"
+origin = "nfptarget.toml (ROOT.PC_ISOLATION, example 1)"
+name = "registry/ROOT.PC_ISOLATION_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ISOLATION:1"
+origin = "nfptarget.toml (ROOT.PC_ISOLATION, example 2)"
+name = "registry/ROOT.PC_ISOLATION_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_WORKER_TIMEOUT:0"
+origin = "nfptarget.toml (ROOT.PC_WORKER_TIMEOUT, example 1)"
+name = "registry/ROOT.PC_WORKER_TIMEOUT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FAILSCORE_GRADING:0"
+origin = "nfptarget.toml (ROOT.FAILSCORE_GRADING, example 1)"
+name = "registry/ROOT.FAILSCORE_GRADING_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FAILSCORE_GRADING:1"
+origin = "nfptarget.toml (ROOT.FAILSCORE_GRADING, example 2)"
+name = "registry/ROOT.FAILSCORE_GRADING_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FAILSCORE_GRADING:2"
+origin = "nfptarget.toml (ROOT.FAILSCORE_GRADING, example 3)"
+name = "registry/ROOT.FAILSCORE_GRADING_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.BUMPGATE:0"
+origin = "nfptarget.toml (ROOT.BUMPGATE, example 1)"
+name = "registry/ROOT.BUMPGATE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.BUMPGATE:1"
+origin = "nfptarget.toml (ROOT.BUMPGATE, example 2)"
+name = "registry/ROOT.BUMPGATE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOGATE:0"
+origin = "nfptarget.toml (ROOT.RHOGATE, example 1)"
+name = "registry/ROOT.RHOGATE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOGATE:1"
+origin = "nfptarget.toml (ROOT.RHOGATE, example 2)"
+name = "registry/ROOT.RHOGATE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOGATE:2"
+origin = "nfptarget.toml (ROOT.RHOGATE, example 3)"
+name = "registry/ROOT.RHOGATE_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOGATE:3"
+origin = "nfptarget.toml (ROOT.RHOGATE, example 4)"
+name = "registry/ROOT.RHOGATE_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOBARGATE:0"
+origin = "nfptarget.toml (ROOT.RHOBARGATE, example 1)"
+name = "registry/ROOT.RHOBARGATE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOBARGATE:1"
+origin = "nfptarget.toml (ROOT.RHOBARGATE, example 2)"
+name = "registry/ROOT.RHOBARGATE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.RHOBARGATE:2"
+origin = "nfptarget.toml (ROOT.RHOBARGATE, example 3)"
+name = "registry/ROOT.RHOBARGATE_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.QFLUSH:0"
+origin = "nfptarget.toml (ROOT.QFLUSH, example 1)"
+name = "registry/ROOT.QFLUSH_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OUTPUT:0"
+origin = "nfptarget.toml (ROOT.OUTPUT, example 1)"
+name = "registry/ROOT.OUTPUT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.BOUTPUT:0"
+origin = "nfptarget.toml (ROOT.BOUTPUT, example 1)"
+name = "registry/ROOT.BOUTPUT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.DIGITS:0"
+origin = "nfptarget.toml (ROOT.DIGITS, example 1)"
+name = "registry/ROOT.DIGITS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.DUMP:0"
+origin = "nfptarget.toml (ROOT.DUMP, example 1)"
+name = "registry/ROOT.DUMP_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.DUMP:1"
+origin = "nfptarget.toml (ROOT.DUMP, example 2)"
+name = "registry/ROOT.DUMP_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.BDUMP:0"
+origin = "nfptarget.toml (ROOT.BDUMP, example 1)"
+name = "registry/ROOT.BDUMP_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.BDUMP:1"
+origin = "nfptarget.toml (ROOT.BDUMP, example 2)"
+name = "registry/ROOT.BDUMP_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OPTIM_SCALE:0"
+origin = "nfptarget.toml (ROOT.OPTIM_SCALE, example 1)"
+name = "registry/ROOT.OPTIM_SCALE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OPTIM_SCALE:1"
+origin = "nfptarget.toml (ROOT.OPTIM_SCALE, example 2)"
+name = "registry/ROOT.OPTIM_SCALE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.WORKERS:0"
+origin = "nfptarget.toml (ROOT.WORKERS, example 1)"
+name = "registry/ROOT.WORKERS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.WORKERS:1"
+origin = "nfptarget.toml (ROOT.WORKERS, example 2)"
+name = "registry/ROOT.WORKERS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.LIB:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.LIB, example 1)"
+name = "registry/OPTIMIZER.LIB_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.LIB:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.LIB, example 2)"
+name = "registry/OPTIMIZER.LIB_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.ALGO:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.ALGO, example 1)"
+name = "registry/OPTIMIZER.ALGO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.MAXEVAL:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.MAXEVAL, example 1)"
+name = "registry/OPTIMIZER.MAXEVAL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.MAXTIME:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.MAXTIME, example 1)"
+name = "registry/OPTIMIZER.MAXTIME_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.MAXTIME:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.MAXTIME, example 2)"
+name = "registry/OPTIMIZER.MAXTIME_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STOPVAL:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STOPVAL, example 1)"
+name = "registry/OPTIMIZER.STOPVAL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STOPVAL:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STOPVAL, example 2)"
+name = "registry/OPTIMIZER.STOPVAL_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.FTOL_REL:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.FTOL_REL, example 1)"
+name = "registry/OPTIMIZER.FTOL_REL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.FTOL_REL:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.FTOL_REL, example 2)"
+name = "registry/OPTIMIZER.FTOL_REL_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.FTOL_ABS:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.FTOL_ABS, example 1)"
+name = "registry/OPTIMIZER.FTOL_ABS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.XTOL_REL:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.XTOL_REL, example 1)"
+name = "registry/OPTIMIZER.XTOL_REL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.XTOL_ABS:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.XTOL_ABS, example 1)"
+name = "registry/OPTIMIZER.XTOL_ABS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.POPULATION:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.POPULATION, example 1)"
+name = "registry/OPTIMIZER.POPULATION_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 1)"
+name = "registry/OPTIMIZER.STEP_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 2)"
+name = "registry/OPTIMIZER.STEP_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:2"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 3)"
+name = "registry/OPTIMIZER.STEP_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:3"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 4)"
+name = "registry/OPTIMIZER.STEP_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:4"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 5)"
+name = "registry/OPTIMIZER.STEP_4"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.STEP:5"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.STEP, example 6)"
+name = "registry/OPTIMIZER.STEP_5"
+tree = "fixtures"
+stdout = true
+stderr = true
+
+[[input]]
+id = "registry:OPTIMIZER.SEED:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.SEED, example 1)"
+name = "registry/OPTIMIZER.SEED_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.SEED:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.SEED, example 2)"
+name = "registry/OPTIMIZER.SEED_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.SEED:2"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.SEED, example 3)"
+name = "registry/OPTIMIZER.SEED_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.VECTOR_ARR:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.VECTOR_ARR, example 1)"
+name = "registry/OPTIMIZER.VECTOR_ARR_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.THREADS:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.THREADS, example 1)"
+name = "registry/OPTIMIZER.THREADS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.THREADS:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.THREADS, example 2)"
+name = "registry/OPTIMIZER.THREADS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRAD_STRATEGY:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRAD_STRATEGY, example 1)"
+name = "registry/OPTIMIZER.GRAD_STRATEGY_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRAD_STRATEGY:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRAD_STRATEGY, example 2)"
+name = "registry/OPTIMIZER.GRAD_STRATEGY_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRAD_STRATEGY:2"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRAD_STRATEGY, example 3)"
+name = "registry/OPTIMIZER.GRAD_STRATEGY_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRADIENT:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRADIENT, example 1)"
+name = "registry/OPTIMIZER.GRADIENT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRADIENT:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRADIENT, example 2)"
+name = "registry/OPTIMIZER.GRADIENT_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.GRADIENT:2"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.GRADIENT, example 3)"
+name = "registry/OPTIMIZER.GRADIENT_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.PARAM:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.PARAM, example 1)"
+name = "registry/OPTIMIZER.PARAM_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.PARAM:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.PARAM, example 2)"
+name = "registry/OPTIMIZER.PARAM_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.PARAM:2"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.PARAM, example 3)"
+name = "registry/OPTIMIZER.PARAM_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.PARAM:3"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.PARAM, example 4)"
+name = "registry/OPTIMIZER.PARAM_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.PARAM:4"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.PARAM, example 5)"
+name = "registry/OPTIMIZER.PARAM_4"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.LOG_HP:0"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.LOG_HP, example 1)"
+name = "registry/OPTIMIZER.LOG_HP_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIMIZER.LOG_HP:1"
+origin = "nfptarget_optimizer.toml (OPTIMIZER.LOG_HP, example 2)"
+name = "registry/OPTIMIZER.LOG_HP_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.LOG_ABOVE:0"
+origin = "nfptarget_optimizer.toml (SOLVER.LOG_ABOVE, example 1)"
+name = "registry/SOLVER.LOG_ABOVE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE, example 1)"
+name = "registry/STRATEGY.TYPE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE:1"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE, example 2)"
+name = "registry/STRATEGY.TYPE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.N_STARTS:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.N_STARTS, example 1)"
+name = "registry/STRATEGY.N_STARTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.N_STARTS:1"
+origin = "nfptarget_optimizer.toml (STRATEGY.N_STARTS, example 2)"
+name = "registry/STRATEGY.N_STARTS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.BUDGET_PER_START:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.BUDGET_PER_START, example 1)"
+name = "registry/STRATEGY.BUDGET_PER_START_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TOPK:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.TOPK, example 1)"
+name = "registry/STRATEGY.TOPK_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.N_STARTS:0"
+origin = "nfptarget_optimizer.toml (SOLVER.N_STARTS, example 1)"
+name = "registry/SOLVER.N_STARTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.N_STARTS:1"
+origin = "nfptarget_optimizer.toml (SOLVER.N_STARTS, example 2)"
+name = "registry/SOLVER.N_STARTS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.BUDGET_PER_START:0"
+origin = "nfptarget_optimizer.toml (SOLVER.BUDGET_PER_START, example 1)"
+name = "registry/SOLVER.BUDGET_PER_START_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.TOPK:0"
+origin = "nfptarget_optimizer.toml (SOLVER.TOPK, example 1)"
+name = "registry/SOLVER.TOPK_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.SCALE:0"
+origin = "nfptarget_optimizer.toml (SOLVER.SCALE, example 1)"
+name = "registry/SOLVER.SCALE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:SOLVER.SCALE:1"
+origin = "nfptarget_optimizer.toml (SOLVER.SCALE, example 2)"
+name = "registry/SOLVER.SCALE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.METHOD:0"
+origin = "nfptarget_optimizer.toml (INIT.METHOD, example 1)"
+name = "registry/INIT.METHOD_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.METHOD:1"
+origin = "nfptarget_optimizer.toml (INIT.METHOD, example 2)"
+name = "registry/INIT.METHOD_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.METHOD:2"
+origin = "nfptarget_optimizer.toml (INIT.METHOD, example 3)"
+name = "registry/INIT.METHOD_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.METHOD:3"
+origin = "nfptarget_optimizer.toml (INIT.METHOD, example 4)"
+name = "registry/INIT.METHOD_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.K_TOTAL:0"
+origin = "nfptarget_optimizer.toml (INIT.K_TOTAL, example 1)"
+name = "registry/INIT.K_TOTAL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.K_TOTAL:1"
+origin = "nfptarget_optimizer.toml (INIT.K_TOTAL, example 2)"
+name = "registry/INIT.K_TOTAL_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.SEED:0"
+origin = "nfptarget_optimizer.toml (INIT.SEED, example 1)"
+name = "registry/INIT.SEED_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.WARM_ON_MISMATCH:0"
+origin = "nfptarget_optimizer.toml (INIT.WARM_ON_MISMATCH, example 1)"
+name = "registry/INIT.WARM_ON_MISMATCH_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.WARM_ON_MISMATCH:1"
+origin = "nfptarget_optimizer.toml (INIT.WARM_ON_MISMATCH, example 2)"
+name = "registry/INIT.WARM_ON_MISMATCH_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:INIT.WARM_ON_MISMATCH:2"
+origin = "nfptarget_optimizer.toml (INIT.WARM_ON_MISMATCH, example 3)"
+name = "registry/INIT.WARM_ON_MISMATCH_2"
+tree = "fixtures"
+stdout = true
+stderr = true
+
+[[input]]
+id = "registry:NOISE.AUTO:0"
+origin = "nfptarget_optimizer.toml (NOISE.AUTO, example 1)"
+name = "registry/NOISE.AUTO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:NOISE.AUTO:1"
+origin = "nfptarget_optimizer.toml (NOISE.AUTO, example 2)"
+name = "registry/NOISE.AUTO_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:NOISE.AUTO:2"
+origin = "nfptarget_optimizer.toml (NOISE.AUTO, example 3)"
+name = "registry/NOISE.AUTO_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:NOISE.CALIBRATION:0"
+origin = "nfptarget_optimizer.toml (NOISE.CALIBRATION, example 1)"
+name = "registry/NOISE.CALIBRATION_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:NOISE.CALIBRATION:1"
+origin = "nfptarget_optimizer.toml (NOISE.CALIBRATION, example 2)"
+name = "registry/NOISE.CALIBRATION_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RESTART.AFTER_STAGNATION:0"
+origin = "nfptarget_optimizer.toml (RESTART.AFTER_STAGNATION, example 1)"
+name = "registry/RESTART.AFTER_STAGNATION_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RESTART.MAX:0"
+origin = "nfptarget_optimizer.toml (RESTART.MAX, example 1)"
+name = "registry/RESTART.MAX_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_EMAE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_EMAE, example 1)"
+name = "registry/ROOT.PC_EMAE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_EMAE:1"
+origin = "nfptarget_lines.toml (ROOT.PC_EMAE, example 2)"
+name = "registry/ROOT.PC_EMAE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ERMSE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_ERMSE, example 1)"
+name = "registry/ROOT.PC_ERMSE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ERMSE:1"
+origin = "nfptarget_lines.toml (ROOT.PC_ERMSE, example 2)"
+name = "registry/ROOT.PC_ERMSE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ErRMSE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_ErRMSE, example 1)"
+name = "registry/ROOT.PC_ErRMSE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_ERSQ:0"
+origin = "nfptarget_lines.toml (ROOT.PC_ERSQ, example 1)"
+name = "registry/ROOT.PC_ERSQ_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_SRMSE_GPA:0"
+origin = "nfptarget_lines.toml (ROOT.PC_SRMSE_GPA, example 1)"
+name = "registry/ROOT.PC_SRMSE_GPA_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_SRMSE_GPA:1"
+origin = "nfptarget_lines.toml (ROOT.PC_SRMSE_GPA, example 2)"
+name = "registry/ROOT.PC_SRMSE_GPA_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_FRMSE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_FRMSE, example 1)"
+name = "registry/ROOT.PC_FRMSE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_FRMSE:1"
+origin = "nfptarget_lines.toml (ROOT.PC_FRMSE, example 2)"
+name = "registry/ROOT.PC_FRMSE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_LAMMPS:0"
+origin = "nfptarget_lines.toml (ROOT.PC_LAMMPS, example 1)"
+name = "registry/ROOT.PC_LAMMPS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_LAMMPS:1"
+origin = "nfptarget_lines.toml (ROOT.PC_LAMMPS, example 2)"
+name = "registry/ROOT.PC_LAMMPS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_LAMMPS:2"
+origin = "nfptarget_lines.toml (ROOT.PC_LAMMPS, example 3)"
+name = "registry/ROOT.PC_LAMMPS_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_FAILPROBE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_FAILPROBE, example 1)"
+name = "registry/ROOT.PC_FAILPROBE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_FAILPROBE:1"
+origin = "nfptarget_lines.toml (ROOT.PC_FAILPROBE, example 2)"
+name = "registry/ROOT.PC_FAILPROBE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.PC_OBSERVABLE:0"
+origin = "nfptarget_lines.toml (ROOT.PC_OBSERVABLE, example 1)"
+name = "registry/ROOT.PC_OBSERVABLE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.LOSS:0"
+origin = "nfptarget_lines.toml (ROOT.LOSS, example 1)"
+name = "registry/ROOT.LOSS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.LOSS:1"
+origin = "nfptarget_lines.toml (ROOT.LOSS, example 2)"
+name = "registry/ROOT.LOSS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.LOSS:0"
+origin = "nfptarget_lines.toml (OBJECTIVE.LOSS, example 1)"
+name = "registry/OBJECTIVE.LOSS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.LOSS:1"
+origin = "nfptarget_lines.toml (OBJECTIVE.LOSS, example 2)"
+name = "registry/OBJECTIVE.LOSS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.FAILSCORE:0"
+origin = "nfptarget_lines.toml (OBJECTIVE.FAILSCORE, example 1)"
+name = "registry/OBJECTIVE.FAILSCORE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.FAILSCORE:1"
+origin = "nfptarget_lines.toml (OBJECTIVE.FAILSCORE, example 2)"
+name = "registry/OBJECTIVE.FAILSCORE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.PC_SCRIPT_TIMEOUT:0"
+origin = "nfptarget_lines.toml (OBJECTIVE.PC_SCRIPT_TIMEOUT, example 1)"
+name = "registry/OBJECTIVE.PC_SCRIPT_TIMEOUT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OBJECTIVE.PC_SCRIPT_TIMEOUT:1"
+origin = "nfptarget_lines.toml (OBJECTIVE.PC_SCRIPT_TIMEOUT, example 2)"
+name = "registry/OBJECTIVE.PC_SCRIPT_TIMEOUT_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OPTIM:0"
+origin = "nfptarget_lines.toml (ROOT.OPTIM, example 1)"
+name = "registry/ROOT.OPTIM_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OPTIM:1"
+origin = "nfptarget_lines.toml (ROOT.OPTIM, example 2)"
+name = "registry/ROOT.OPTIM_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.OPTIM:2"
+origin = "nfptarget_lines.toml (ROOT.OPTIM, example 3)"
+name = "registry/ROOT.OPTIM_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FIT:0"
+origin = "nfptarget_lines.toml (ROOT.FIT, example 1)"
+name = "registry/ROOT.FIT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FIT:1"
+origin = "nfptarget_lines.toml (ROOT.FIT, example 2)"
+name = "registry/ROOT.FIT_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ROOT.FIT:2"
+origin = "nfptarget_lines.toml (ROOT.FIT, example 3)"
+name = "registry/ROOT.FIT_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOGATE.R_LO:0"
+origin = "nfptarget.toml (RHOGATE.R_LO, example 1)"
+name = "registry/RHOGATE.R_LO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOGATE.NPTS:0"
+origin = "nfptarget.toml (RHOGATE.NPTS, example 1)"
+name = "registry/RHOGATE.NPTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOGATE.SEED:0"
+origin = "nfptarget.toml (RHOGATE.SEED, example 1)"
+name = "registry/RHOGATE.SEED_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOGATE.SEED:1"
+origin = "nfptarget.toml (RHOGATE.SEED, example 2)"
+name = "registry/RHOGATE.SEED_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOBARGATE.NPTS:0"
+origin = "nfptarget.toml (RHOBARGATE.NPTS, example 1)"
+name = "registry/RHOBARGATE.NPTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOBARGATE.SEED:0"
+origin = "nfptarget.toml (RHOBARGATE.SEED, example 1)"
+name = "registry/RHOBARGATE.SEED_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RHOBARGATE.SEED:1"
+origin = "nfptarget.toml (RHOBARGATE.SEED, example 2)"
+name = "registry/RHOBARGATE.SEED_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_EMAE.--skip-above:0"
+origin = "nfptarget_lines.toml (PC_EMAE.--skip-above, example 1)"
+name = "registry/PC_EMAE.--skip-above_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_EMAE.--skip-rel:0"
+origin = "nfptarget_lines.toml (PC_EMAE.--skip-rel, example 1)"
+name = "registry/PC_EMAE.--skip-rel_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--script:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--script, example 1)"
+name = "registry/PC_LAMMPS.--script_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--varloss:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--varloss, example 1)"
+name = "registry/PC_LAMMPS.--varloss_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--varloss:1"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--varloss, example 2)"
+name = "registry/PC_LAMMPS.--varloss_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--invar:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--invar, example 1)"
+name = "registry/PC_LAMMPS.--invar_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--outvar:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--outvar, example 1)"
+name = "registry/PC_LAMMPS.--outvar_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--failscore:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--failscore, example 1)"
+name = "registry/PC_LAMMPS.--failscore_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--maxtime:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--maxtime, example 1)"
+name = "registry/PC_LAMMPS.--maxtime_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--maxtime:1"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--maxtime, example 2)"
+name = "registry/PC_LAMMPS.--maxtime_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--hotvar:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--hotvar, example 1)"
+name = "registry/PC_LAMMPS.--hotvar_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--failvar:0"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--failvar, example 1)"
+name = "registry/PC_LAMMPS.--failvar_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_LAMMPS.--failvar:1"
+origin = "nfptarget_lines.toml (PC_LAMMPS.--failvar, example 2)"
+name = "registry/PC_LAMMPS.--failvar_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_FAILPROBE.--gate:0"
+origin = "nfptarget_lines.toml (PC_FAILPROBE.--gate, example 1)"
+name = "registry/PC_FAILPROBE.--gate_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_FAILPROBE.--s0:0"
+origin = "nfptarget_lines.toml (PC_FAILPROBE.--s0, example 1)"
+name = "registry/PC_FAILPROBE.--s0_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--species:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--species, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--species_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--target:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--target, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--target_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--weight:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--weight, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--weight_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--hotvar:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--hotvar, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--hotvar_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--lattice:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--lattice, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--lattice_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--supercell:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--supercell, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--supercell_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--loss:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--loss, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--loss_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--loss:1"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--loss, example 2)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--loss_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--maxiter:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--maxiter, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--maxiter_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--maxeval:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--maxeval, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--maxeval_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--max-wall-time:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--max-wall-time, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--max-wall-time_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--max-wall-time:1"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--max-wall-time, example 2)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--max-wall-time_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--etol:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--etol, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--etol_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--etol:1"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--etol, example 2)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--etol_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--fmax-converged:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--fmax-converged, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--fmax-converged_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--ptol:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--ptol, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--ptol_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--unconverged:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--unconverged, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--unconverged_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy.--unconverged:1"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy.--unconverged, example 2)"
+name = "registry/PC_OBSERVABLE.cohesive_energy.--unconverged_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO.RATIO:0"
+origin = "nfptarget_lines.toml (OPTIM.AUTO.RATIO, example 1)"
+name = "registry/OPTIM.AUTO.RATIO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO.FRAC:0"
+origin = "nfptarget_lines.toml (OPTIM.AUTO.FRAC, example 1)"
+name = "registry/OPTIM.AUTO.FRAC_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO.FRAC:1"
+origin = "nfptarget_lines.toml (OPTIM.AUTO.FRAC, example 2)"
+name = "registry/OPTIM.AUTO.FRAC_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO.FLOOR:0"
+origin = "nfptarget_lines.toml (OPTIM.AUTO.FLOOR, example 1)"
+name = "registry/OPTIM.AUTO.FLOOR_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO.GROUP_FLOOR:0"
+origin = "nfptarget_lines.toml (OPTIM.AUTO.GROUP_FLOOR, example 1)"
+name = "registry/OPTIM.AUTO.GROUP_FLOOR_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.LIN:0"
+origin = "nfptarget_lines.toml (OPTIM.LIN, example 1)"
+name = "registry/OPTIM.LIN_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.LOG:0"
+origin = "nfptarget_lines.toml (OPTIM.LOG, example 1)"
+name = "registry/OPTIM.LOG_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.ASINH:0"
+origin = "nfptarget_lines.toml (OPTIM.ASINH, example 1)"
+name = "registry/OPTIM.ASINH_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PC_OBSERVABLE.cohesive_energy:0"
+origin = "nfptarget_lines.toml (PC_OBSERVABLE.cohesive_energy, example 1)"
+name = "registry/PC_OBSERVABLE.cohesive_energy_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.range:0"
+origin = "nfptarget_lines.toml (OPTIM.range, example 1)"
+name = "registry/OPTIM.range_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.range:1"
+origin = "nfptarget_lines.toml (OPTIM.range, example 2)"
+name = "registry/OPTIM.range_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:0"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 1)"
+name = "registry/OPTIM.AUTO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:1"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 2)"
+name = "registry/OPTIM.AUTO_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:2"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 3)"
+name = "registry/OPTIM.AUTO_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:3"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 4)"
+name = "registry/OPTIM.AUTO_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:4"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 5)"
+name = "registry/OPTIM.AUTO_4"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.AUTO:5"
+origin = "nfptarget_lines.toml (OPTIM.AUTO, example 6)"
+name = "registry/OPTIM.AUTO_5"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.density_key_arming:0"
+origin = "nfptarget.toml (RULE.density_key_arming, example 1)"
+name = "registry/RULE.density_key_arming_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.local_search_needs_stop:0"
+origin = "nfptarget_optimizer.toml (RULE.local_search_needs_stop, example 1)"
+name = "registry/RULE.local_search_needs_stop_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.search_dimensions_required:0"
+origin = "nfptarget_optimizer.toml (RULE.search_dimensions_required, example 1)"
+name = "registry/RULE.search_dimensions_required_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.set_once_for_optimiser:0"
+origin = "nfptarget_optimizer.toml (RULE.set_once_for_optimiser, example 1)"
+name = "registry/RULE.set_once_for_optimiser_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.set_once_for_starting_points:0"
+origin = "nfptarget_optimizer.toml (RULE.set_once_for_starting_points, example 1)"
+name = "registry/RULE.set_once_for_starting_points_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.OPTIM_MPARAMS:0"
+origin = "nfptarget_lines.toml (RULE.OPTIM_MPARAMS, example 1)"
+name = "registry/RULE.OPTIM_MPARAMS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.settings_taken_by_lines:0"
+origin = "nfptarget_lines.toml (RULE.settings_taken_by_lines, example 1)"
+name = "registry/RULE.settings_taken_by_lines_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.PC_LAMMPS_hotvar_unique:0"
+origin = "nfptarget_lines.toml (RULE.PC_LAMMPS_hotvar_unique, example 1)"
+name = "registry/RULE.PC_LAMMPS_hotvar_unique_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.PC_OBSERVABLE_GRAD_STRATEGY:0"
+origin = "nfptarget_lines.toml (RULE.PC_OBSERVABLE_GRAD_STRATEGY, example 1)"
+name = "registry/RULE.PC_OBSERVABLE_GRAD_STRATEGY_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.PC_LAMMPS_gradient_free:0"
+origin = "nfptarget_lines.toml (RULE.PC_LAMMPS_gradient_free, example 1)"
+name = "registry/RULE.PC_LAMMPS_gradient_free_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.PC_LAMMPS_INNER_gradient_free:0"
+origin = "nfptarget_lines.toml (RULE.PC_LAMMPS_INNER_gradient_free, example 1)"
+name = "registry/RULE.PC_LAMMPS_INNER_gradient_free_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.OPTIM_LAMBDA_evidence:0"
+origin = "nfptarget_lines.toml (RULE.OPTIM_LAMBDA_evidence, example 1)"
+name = "registry/RULE.OPTIM_LAMBDA_evidence_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.OPTIM_OALGO_threshold_box:0"
+origin = "nfptarget_lines.toml (RULE.OPTIM_OALGO_threshold_box, example 1)"
+name = "registry/RULE.OPTIM_OALGO_threshold_box_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.optim_relative_error_scale:0"
+origin = "nfptarget_lines.toml (RULE.optim_relative_error_scale, example 1)"
+name = "registry/RULE.optim_relative_error_scale_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.fit_krr_implementation2_ignores:0"
+origin = "nfptarget_lines.toml (RULE.fit_krr_implementation2_ignores, example 1)"
+name = "registry/RULE.fit_krr_implementation2_ignores_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.fit_krr_implementation2_ignores:1"
+origin = "nfptarget_lines.toml (RULE.fit_krr_implementation2_ignores, example 2)"
+name = "registry/RULE.fit_krr_implementation2_ignores_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.optim_error_scale_quantity_off:0"
+origin = "nfptarget_lines.toml (RULE.optim_error_scale_quantity_off, example 1)"
+name = "registry/RULE.optim_error_scale_quantity_off_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.optim_error_scale_only_quantity:0"
+origin = "nfptarget_lines.toml (RULE.optim_error_scale_only_quantity, example 1)"
+name = "registry/RULE.optim_error_scale_only_quantity_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:RULE.optim_wdbfile_one_dataset:0"
+origin = "nfptarget_lines.toml (RULE.optim_wdbfile_one_dataset, example 1)"
+name = "registry/RULE.optim_wdbfile_one_dataset_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:ENV.TADAH_OPTIM_SCALE:0"
+origin = "nfptarget.toml (ENV.TADAH_OPTIM_SCALE, example 1)"
+name = "registry/ENV.TADAH_OPTIM_SCALE_0"
+tree = "fixtures"
+env = { "TADAH_OPTIM_SCALE" = "" }
+stdout = true
+
+[[input]]
+id = "registry:LOSS.L1:0"
+origin = "nfptarget_lines.toml (LOSS.L1, example 1)"
+name = "registry/LOSS.L1_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.L2:0"
+origin = "nfptarget_lines.toml (LOSS.L2, example 1)"
+name = "registry/LOSS.L2_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.LOG_COSH:0"
+origin = "nfptarget_lines.toml (LOSS.LOG_COSH, example 1)"
+name = "registry/LOSS.LOG_COSH_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.MAPE:0"
+origin = "nfptarget_lines.toml (LOSS.MAPE, example 1)"
+name = "registry/LOSS.MAPE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.HUBER:0"
+origin = "nfptarget_lines.toml (LOSS.HUBER, example 1)"
+name = "registry/LOSS.HUBER_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.RMSLE:0"
+origin = "nfptarget_lines.toml (LOSS.RMSLE, example 1)"
+name = "registry/LOSS.RMSLE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:LOSS.TUKEY:0"
+origin = "nfptarget_lines.toml (LOSS.TUKEY, example 1)"
+name = "registry/LOSS.TUKEY_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE.PLAIN:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE.PLAIN, example 1)"
+name = "registry/STRATEGY.TYPE.PLAIN_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE.MULTISTART:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE.MULTISTART, example 1)"
+name = "registry/STRATEGY.TYPE.MULTISTART_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE.MULTISTART:1"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE.MULTISTART, example 2)"
+name = "registry/STRATEGY.TYPE.MULTISTART_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:STRATEGY.TYPE.PRESTAGE:0"
+origin = "nfptarget_optimizer.toml (STRATEGY.TYPE.PRESTAGE, example 1)"
+name = "registry/STRATEGY.TYPE.PRESTAGE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:METHOD.CONFIG:0"
+origin = "nfptarget_optimizer.toml (METHOD.CONFIG, example 1)"
+name = "registry/METHOD.CONFIG_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:METHOD.RANDOM:0"
+origin = "nfptarget_optimizer.toml (METHOD.RANDOM, example 1)"
+name = "registry/METHOD.RANDOM_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:METHOD.LHS:0"
+origin = "nfptarget_optimizer.toml (METHOD.LHS, example 1)"
+name = "registry/METHOD.LHS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:METHOD.SOBOL:0"
+origin = "nfptarget_optimizer.toml (METHOD.SOBOL, example 1)"
+name = "registry/METHOD.SOBOL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:METHOD.WARM:0"
+origin = "nfptarget_optimizer.toml (METHOD.WARM, example 1)"
+name = "registry/METHOD.WARM_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.WEIGHTS:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.WEIGHTS, example 1)"
+name = "registry/OPTIM.TARGET.WEIGHTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.OALGO:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.OALGO, example 1)"
+name = "registry/OPTIM.TARGET.OALGO_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.WDBFILE:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.WDBFILE, example 1)"
+name = "registry/OPTIM.TARGET.WDBFILE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.ESIGMA:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.ESIGMA, example 1)"
+name = "registry/OPTIM.TARGET.ESIGMA_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.FSIGMA:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.FSIGMA, example 1)"
+name = "registry/OPTIM.TARGET.FSIGMA_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.FSIGMA:1"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.FSIGMA, example 2)"
+name = "registry/OPTIM.TARGET.FSIGMA_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.SSIGMA:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.SSIGMA, example 1)"
+name = "registry/OPTIM.TARGET.SSIGMA_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:OPTIM.TARGET.LAMBDA:0"
+origin = "nfptarget_lines.toml (OPTIM.TARGET.LAMBDA, example 1)"
+name = "registry/OPTIM.TARGET.LAMBDA_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:GRID.GRID_POINTS:0"
+origin = "nfptarget_params.toml (PARAM.TADAH:GRID.GRID_POINTS, example 1)"
+name = "registry/PARAM.TADAH_GRID.GRID_POINTS_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:GRID.GRID_POINTS:1"
+origin = "nfptarget_params.toml (PARAM.TADAH:GRID.GRID_POINTS, example 2)"
+name = "registry/PARAM.TADAH_GRID.GRID_POINTS_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:GRID.GRID_POINTS:2"
+origin = "nfptarget_params.toml (PARAM.TADAH:GRID.GRID_POINTS, example 3)"
+name = "registry/PARAM.TADAH_GRID.GRID_POINTS_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.DLIB:GFS.EVALS_AT_ONCE:0"
+origin = "nfptarget_params.toml (PARAM.DLIB:GFS.EVALS_AT_ONCE, example 1)"
+name = "registry/PARAM.DLIB_GFS.EVALS_AT_ONCE_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.DLIB:GFS.EVALS_AT_ONCE:1"
+origin = "nfptarget_params.toml (PARAM.DLIB:GFS.EVALS_AT_ONCE, example 2)"
+name = "registry/PARAM.DLIB_GFS.EVALS_AT_ONCE_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.DLIB:BFGS.tol_gradinf:0"
+origin = "nfptarget_params.toml (PARAM.DLIB:BFGS.tol_gradinf, example 1)"
+name = "registry/PARAM.DLIB_BFGS.tol_gradinf_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.FD.fd_step:0"
+origin = "nfptarget_params.toml (PARAM.FD.fd_step, example 1)"
+name = "registry/PARAM.FD.fd_step_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.FD.fd_step:1"
+origin = "nfptarget_params.toml (PARAM.FD.fd_step, example 2)"
+name = "registry/PARAM.FD.fd_step_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.FD.fd_kernel:0"
+origin = "nfptarget_params.toml (PARAM.FD.fd_kernel, example 1)"
+name = "registry/PARAM.FD.fd_kernel_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.FD.fd_kernel:1"
+origin = "nfptarget_params.toml (PARAM.FD.fd_kernel, example 2)"
+name = "registry/PARAM.FD.fd_kernel_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.FD.diff_method:0"
+origin = "nfptarget_params.toml (PARAM.FD.diff_method, example 1)"
+name = "registry/PARAM.FD.diff_method_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Limit_Acceptances:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Limit_Acceptances, example 1)"
+name = "registry/PARAM.ASA_ASA.Limit_Acceptances_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Limit_Generated:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Limit_Generated, example 1)"
+name = "registry/PARAM.ASA_ASA.Limit_Generated_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Limit_Invalid_Generated_States:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Limit_Invalid_Generated_States, example 1)"
+name = "registry/PARAM.ASA_ASA.Limit_Invalid_Generated_States_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Accepted_To_Generated_Ratio:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Accepted_To_Generated_Ratio, example 1)"
+name = "registry/PARAM.ASA_ASA.Accepted_To_Generated_Ratio_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Cost_Precision:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Cost_Precision, example 1)"
+name = "registry/PARAM.ASA_ASA.Cost_Precision_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Maximum_Cost_Repeat:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Maximum_Cost_Repeat, example 1)"
+name = "registry/PARAM.ASA_ASA.Maximum_Cost_Repeat_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Number_Cost_Samples:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Number_Cost_Samples, example 1)"
+name = "registry/PARAM.ASA_ASA.Number_Cost_Samples_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Temperature_Ratio_Scale:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Temperature_Ratio_Scale, example 1)"
+name = "registry/PARAM.ASA_ASA.Temperature_Ratio_Scale_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Cost_Parameter_Scale_Ratio:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Cost_Parameter_Scale_Ratio, example 1)"
+name = "registry/PARAM.ASA_ASA.Cost_Parameter_Scale_Ratio_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Temperature_Anneal_Scale:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Temperature_Anneal_Scale, example 1)"
+name = "registry/PARAM.ASA_ASA.Temperature_Anneal_Scale_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Sequential_Parameters:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Sequential_Parameters, example 1)"
+name = "registry/PARAM.ASA_ASA.Sequential_Parameters_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Initial_Parameter_Temperature:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Initial_Parameter_Temperature, example 1)"
+name = "registry/PARAM.ASA_ASA.Initial_Parameter_Temperature_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Acceptance_Frequency_Modulus:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Acceptance_Frequency_Modulus, example 1)"
+name = "registry/PARAM.ASA_ASA.Acceptance_Frequency_Modulus_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Generated_Frequency_Modulus:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Generated_Frequency_Modulus, example 1)"
+name = "registry/PARAM.ASA_ASA.Generated_Frequency_Modulus_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Reanneal_Cost:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Reanneal_Cost, example 1)"
+name = "registry/PARAM.ASA_ASA.Reanneal_Cost_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Reanneal_Parameters:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Reanneal_Parameters, example 1)"
+name = "registry/PARAM.ASA_ASA.Reanneal_Parameters_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Delta_X:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Delta_X, example 1)"
+name = "registry/PARAM.ASA_ASA.Delta_X_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Tangents:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Tangents, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Tangents_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Curvature_0:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Curvature_0, example 1)"
+name = "registry/PARAM.ASA_ASA.Curvature_0_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Quench_Cost_Scale:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Quench_Cost_Scale, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Quench_Cost_Scale_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Quench_Param_Scale:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Quench_Param_Scale, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Quench_Param_Scale_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Quench_Param_Scale:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Quench_Param_Scale, example 2)"
+name = "registry/PARAM.ASA_ASA.User_Quench_Param_Scale_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Temperature_Ratio:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Temperature_Ratio, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Temperature_Ratio_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Temperature_Ratio:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Temperature_Ratio, example 2)"
+name = "registry/PARAM.ASA_ASA.User_Temperature_Ratio_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Delta_Parameter:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Delta_Parameter, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Delta_Parameter_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Delta_Parameter:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Delta_Parameter, example 2)"
+name = "registry/PARAM.ASA_ASA.User_Delta_Parameter_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Parameter_Temperature:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Parameter_Temperature, example 1)"
+name = "registry/PARAM.ASA_ASA.User_Parameter_Temperature_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.User_Parameter_Temperature:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.User_Parameter_Temperature, example 2)"
+name = "registry/PARAM.ASA_ASA.User_Parameter_Temperature_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Multi_Number:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Multi_Number, example 1)"
+name = "registry/PARAM.ASA_ASA.Multi_Number_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Multi_Specify:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Multi_Specify, example 1)"
+name = "registry/PARAM.ASA_ASA.Multi_Specify_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Multi_Grid:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Multi_Grid, example 1)"
+name = "registry/PARAM.ASA_ASA.Multi_Grid_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Multi_Grid:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Multi_Grid, example 2)"
+name = "registry/PARAM.ASA_ASA.Multi_Grid_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Queue_Size:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Queue_Size, example 1)"
+name = "registry/PARAM.ASA_ASA.Queue_Size_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Queue_Resolution:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Queue_Resolution, example 1)"
+name = "registry/PARAM.ASA_ASA.Queue_Resolution_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Queue_Resolution:1"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Queue_Resolution, example 2)"
+name = "registry/PARAM.ASA_ASA.Queue_Resolution_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Gener_Block:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Gener_Block, example 1)"
+name = "registry/PARAM.ASA_ASA.Gener_Block_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Gener_Block_Max:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Gener_Block_Max, example 1)"
+name = "registry/PARAM.ASA_ASA.Gener_Block_Max_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.ASA:ASA.Gener_Mov_Avr:0"
+origin = "nfptarget_params.toml (PARAM.ASA:ASA.Gener_Mov_Avr, example 1)"
+name = "registry/PARAM.ASA_ASA.Gener_Mov_Avr_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.NLOPT:0"
+origin = "nfptarget_params.toml (PARAM.NLOPT, example 1)"
+name = "registry/PARAM.NLOPT_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:0"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 1)"
+name = "registry/PARAM.TADAH_ANNEAL_0"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:1"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 2)"
+name = "registry/PARAM.TADAH_ANNEAL_1"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:2"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 3)"
+name = "registry/PARAM.TADAH_ANNEAL_2"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:3"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 4)"
+name = "registry/PARAM.TADAH_ANNEAL_3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:4"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 5)"
+name = "registry/PARAM.TADAH_ANNEAL_4"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:5"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 6)"
+name = "registry/PARAM.TADAH_ANNEAL_5"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:6"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 7)"
+name = "registry/PARAM.TADAH_ANNEAL_6"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:7"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 8)"
+name = "registry/PARAM.TADAH_ANNEAL_7"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:8"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 9)"
+name = "registry/PARAM.TADAH_ANNEAL_8"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:9"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 10)"
+name = "registry/PARAM.TADAH_ANNEAL_9"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:10"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 11)"
+name = "registry/PARAM.TADAH_ANNEAL_10"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:11"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 12)"
+name = "registry/PARAM.TADAH_ANNEAL_11"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:12"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 13)"
+name = "registry/PARAM.TADAH_ANNEAL_12"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:13"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 14)"
+name = "registry/PARAM.TADAH_ANNEAL_13"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:14"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 15)"
+name = "registry/PARAM.TADAH_ANNEAL_14"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:15"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 16)"
+name = "registry/PARAM.TADAH_ANNEAL_15"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:16"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 17)"
+name = "registry/PARAM.TADAH_ANNEAL_16"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:17"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 18)"
+name = "registry/PARAM.TADAH_ANNEAL_17"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:18"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 19)"
+name = "registry/PARAM.TADAH_ANNEAL_18"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:19"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 20)"
+name = "registry/PARAM.TADAH_ANNEAL_19"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:20"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 21)"
+name = "registry/PARAM.TADAH_ANNEAL_20"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:21"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 22)"
+name = "registry/PARAM.TADAH_ANNEAL_21"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:22"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 23)"
+name = "registry/PARAM.TADAH_ANNEAL_22"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:23"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 24)"
+name = "registry/PARAM.TADAH_ANNEAL_23"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:24"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 25)"
+name = "registry/PARAM.TADAH_ANNEAL_24"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:25"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 26)"
+name = "registry/PARAM.TADAH_ANNEAL_25"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:26"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 27)"
+name = "registry/PARAM.TADAH_ANNEAL_26"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:27"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 28)"
+name = "registry/PARAM.TADAH_ANNEAL_27"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:28"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 29)"
+name = "registry/PARAM.TADAH_ANNEAL_28"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:29"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 30)"
+name = "registry/PARAM.TADAH_ANNEAL_29"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:30"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 31)"
+name = "registry/PARAM.TADAH_ANNEAL_30"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:31"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 32)"
+name = "registry/PARAM.TADAH_ANNEAL_31"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:32"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 33)"
+name = "registry/PARAM.TADAH_ANNEAL_32"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:33"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 34)"
+name = "registry/PARAM.TADAH_ANNEAL_33"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:34"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 35)"
+name = "registry/PARAM.TADAH_ANNEAL_34"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:35"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 36)"
+name = "registry/PARAM.TADAH_ANNEAL_35"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:36"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 37)"
+name = "registry/PARAM.TADAH_ANNEAL_36"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:37"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 38)"
+name = "registry/PARAM.TADAH_ANNEAL_37"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:38"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 39)"
+name = "registry/PARAM.TADAH_ANNEAL_38"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:39"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 40)"
+name = "registry/PARAM.TADAH_ANNEAL_39"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:40"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 41)"
+name = "registry/PARAM.TADAH_ANNEAL_40"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:41"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 42)"
+name = "registry/PARAM.TADAH_ANNEAL_41"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:42"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 43)"
+name = "registry/PARAM.TADAH_ANNEAL_42"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "registry:PARAM.TADAH:ANNEAL:43"
+origin = "nfptarget_params.toml (PARAM.TADAH:ANNEAL, example 44)"
+name = "registry/PARAM.TADAH_ANNEAL_43"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_balance/check_fit_balance.py:1a22b07917d8"
+origin = "Tadah.MLIP/tests/cli_balance/check_fit_balance.py"
+name = "mlip-tests/tests_cli_balance_check_fit_balance.py_1a22b07917d8"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_balance/check_fit_balance.py:3e9a29666e0c"
+origin = "Tadah.MLIP/tests/cli_balance/check_fit_balance.py"
+name = "mlip-tests/tests_cli_balance_check_fit_balance.py_3e9a29666e0c"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_balance/check_fit_balance.py:b5ddd2106120"
+origin = "Tadah.MLIP/tests/cli_balance/check_fit_balance.py"
+name = "mlip-tests/tests_cli_balance_check_fit_balance.py_b5ddd2106120"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_balance/check_fit_balance.py:ebe39e9e8688"
+origin = "Tadah.MLIP/tests/cli_balance/check_fit_balance.py"
+name = "mlip-tests/tests_cli_balance_check_fit_balance.py_ebe39e9e8688"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_failed_evaluations/check_nfp_failed_evaluations.py:0af81caa051e"
+origin = "Tadah.MLIP/tests/cli_failed_evaluations/check_nfp_failed_evaluations.py"
+name = "mlip-tests/tests_cli_failed_evaluations_check_nfp_failed_evaluations.py_0af81caa051e"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_failed_evaluations/check_nfp_failed_evaluations.py:3dfdf2631630"
+origin = "Tadah.MLIP/tests/cli_failed_evaluations/check_nfp_failed_evaluations.py"
+name = "mlip-tests/tests_cli_failed_evaluations_check_nfp_failed_evaluations.py_3dfdf2631630"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_failed_evaluations/check_nfp_failed_evaluations.py:92f157eff838"
+origin = "Tadah.MLIP/tests/cli_failed_evaluations/check_nfp_failed_evaluations.py"
+name = "mlip-tests/tests_cli_failed_evaluations_check_nfp_failed_evaluations.py_92f157eff838"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_failed_evaluations/check_nfp_failed_evaluations.py:c58bfa6ae04f"
+origin = "Tadah.MLIP/tests/cli_failed_evaluations/check_nfp_failed_evaluations.py"
+name = "mlip-tests/tests_cli_failed_evaluations_check_nfp_failed_evaluations.py_c58bfa6ae04f"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/cli_signal/check_nfp_signal.py:578d09101528"
+origin = "Tadah.MLIP/tests/cli_signal/check_nfp_signal.py"
+name = "mlip-tests/tests_cli_signal_check_nfp_signal.py_578d09101528"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_fixed_core.cpp:618886683cdf"
+origin = "Tadah.MLIP/tests/test_fixed_core.cpp"
+name = "mlip-tests/tests_test_fixed_core.cpp_618886683cdf"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_fixed_core.cpp:9fd0bd4543e5"
+origin = "Tadah.MLIP/tests/test_fixed_core.cpp"
+name = "mlip-tests/tests_test_fixed_core.cpp_9fd0bd4543e5"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:0048fa106493"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_0048fa106493"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:029f84c015c6"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_029f84c015c6"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:147a3dbc836e"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_147a3dbc836e"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:15da5bfb4736"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_15da5bfb4736"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:1b0d3de3e98f"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_1b0d3de3e98f"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:393f91b7df9c"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_393f91b7df9c"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:52fa2d87c168"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_52fa2d87c168"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:732dc6ca38a8"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_732dc6ca38a8"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:7cd2c19a33bc"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_7cd2c19a33bc"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:80b01fd0055b"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_80b01fd0055b"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:84edf92d42ad"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_84edf92d42ad"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:a28f145b9cb9"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_a28f145b9cb9"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:b6ed4f3c5daf"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_b6ed4f3c5daf"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:c0f046e958a3"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_c0f046e958a3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:c195590c6ed5"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_c195590c6ed5"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:c433aca38562"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_c433aca38562"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:cc8e2965f8c3"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_cc8e2965f8c3"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:dcb454dbc6ca"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_dcb454dbc6ca"
+tree = "fixtures"
+stdout = true
+
+[[input]]
+id = "mlip-tests:tests/test_tadah_cli_exit_status.cpp:f6bcc9d550df"
+origin = "Tadah.MLIP/tests/test_tadah_cli_exit_status.cpp"
+name = "mlip-tests/tests_test_tadah_cli_exit_status.cpp_f6bcc9d550df"
+tree = "fixtures"
+stdout = true

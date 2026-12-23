@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#pragma once
+
+namespace tadah { namespace core {
+
+//  Declarations that every TU can include
+extern const char     blueprint_tadah[];
+extern const unsigned blueprint_tadah_size;
+
+}} // namespace tadah::core

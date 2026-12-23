@@ -1,0 +1,6 @@
+Fit balance: LAMBDA 0; 9 coefficients, rank 9
+  error scales: ESIGMA 0.1 meV/atom; FSIGMA 0.1 0 eV/Å
+  quantity  dataset      n     RMSE  unit      r/sigma   share  gamma
+  energy    all        100   0.1199  meV/atom    1.199  0.3185  4.122
+  force     all      16200  0.01377  eV/Å       0.1377  0.6815  4.878
+  prior                                                      0      0

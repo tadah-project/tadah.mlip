@@ -1,0 +1,42 @@
+# One cutoff, fitted on a grid; energies only.
+CONFIG     ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1              # one worker: GRID evaluates one point at a time
+    DATA
+        ID     train
+        # 40 cells, a from 2.70 to 3.48 A.
+        DBFILE ../../data/ta_eos_train.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        # Lattice constants 0.01 A above the corresponding training values,
+        # a from 2.71 to 3.49 A.
+        DBFILE ../../data/ta_eos_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The lower bound is the outermost pair-blip centre, 4.5 A. The upper
+        # bound lies beyond every blip (the last ends at 6.5 A), where only
+        # the taper changes.
+        FIT        RCUT2B (1) 4.5 7.0
+        OBJECTIVE
+            # A fixed accuracy of 1 meV/atom gives a loss-term weight of 1.
+            PC_ERMSE   0 1
+            # C44 and C' = (C11 - C12)/2 at the DFT a0, recorded for every
+            # candidate. Weight 0: energies of the equation of state choose
+            # the cutoff, and a term of weight 0 still counts in the mean.
+            PC_LAMMPS  --script ../../lammps/elastic.in --invar a0 3.32011 \
+                       --varloss C44 74.8 0 --outvar Cp
+        ENDOBJECTIVE
+        SOLVER
+            LIB    TADAH
+            ALGO   GRID
+            PARAM  GRID_POINTS 11     # 0.25 A apart
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

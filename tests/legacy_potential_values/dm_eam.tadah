@@ -1,0 +1,13 @@
+POTENTIAL_FORMAT 1
+ATOM              Ta
+BIAS              false
+DIMER             false   0   false
+INIT2B            false
+INITMB            true
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPEMB          Cut_Dummy
+RCUTMB            5.58190742024
+SETFL             eam.alloy
+TYPEMB            DM_EAM   0   Ta   Ta
+WEIGHTS           1

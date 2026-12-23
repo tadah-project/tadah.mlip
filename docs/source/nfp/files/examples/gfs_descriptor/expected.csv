@@ -1,0 +1,9 @@
+Quantity,Value
+Best loss (seed2.train),19.673
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (seed2.train),3.767
+Best loss (config.train),21.527
+Best RCUT2B (Å) (config.train),6.628
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),3.961
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.03573
+Evaluations (seed2.train),180
+Evaluations (config.train),180

@@ -1,0 +1,2 @@
+line 8 of target.hpo: DM_Embed: unknown, inactive or discrete parameter 'TA.DENSITY.AMPLITUDES'
+Line: OPTIM ta.density.amplitudes (1) 0.3 0.5

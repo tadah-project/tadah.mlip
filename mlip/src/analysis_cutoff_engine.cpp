@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#include <tadah/mlip/engines/analysis_cutoff_engine.h>
+#include <tadah/core/context.h>
+#include <tadah/core/core_user_config_parser.h>
+#include <tadah/mlip/design_matrix/functions/dm_function_base.h>
+#include <tadah/models/dc_selector.h>
+#include <iostream>
+
+namespace tadah {
+namespace mlip {
+namespace engines {
+
+int AnalysisCutoffEngine::run(mlip::Task &task) {
+  auto &taskContext = task.getContext();
+
+  std::string type = taskContext.get<std::string>("TYPE",0);
+
+  // generate range
+  double start = taskContext.get<double>("RANGE",0);
+  double stop = taskContext.get<double>("RANGE",1);
+  size_t N = taskContext.get<size_t>("RANGE",2);
+  core::v_type range = core::linspace(start,stop,N);
+  models::Cut_Base *fcut = nullptr;
+  // An unknown TYPE is refused with the names of the cutoff functions; the
+  // factory's own message names the base class.
+  using RegistryType = tadah::core::Registry<tadah::models::Cut_Base, double&>;
+  if (RegistryType::registry.find(type) == RegistryType::registry.end()) {
+    std::string names;
+    for (const auto& entry : RegistryType::registry) {
+      names += (names.empty() ? "" : ", ") + entry.first;
+    }
+    throw std::runtime_error("tadah analysis cutoff: no cutoff function is "
+                             "named " + type + " (--type); the cutoff "
+                             "functions are " + names);
+  }
+  fcut = core::factory<models::Cut_Base,double&>( type, range.back() );
+  core::Logger::instance().log(tadah::core::LogLevel::INFO, "Generating output...");
+  std::ostringstream oss;
+
+  size_t numeric = taskContext.get<size_t>("NUMERIC");
+  if(taskContext.get<bool>("DERIVATIVE")) {
+    for (size_t i=0; i<range.size(); ++i) {
+      oss << std::fixed << std::setprecision(numeric)
+        << std::setw(numeric+5)
+        << range[i] << "    "
+        << std::setw(numeric+5) << fcut->calc_prime(range[i]) << std::endl;
+    }
+    oss << std::endl << std::endl;
+  }
+  else {
+    for (size_t i=0; i<range.size(); ++i) {
+      oss << std::fixed << std::setprecision(numeric)
+        << std::setw(numeric+5)
+        << range[i] << "    "
+        << std::setw(numeric+5) << fcut->calc(range[i]) << std::endl;
+    }
+    oss << std::endl << std::endl;
+  }
+
+  core::Logger::instance().log(tadah::core::LogLevel::INFO, "Dumping output...");
+  if (taskContext.contains("OUTFILE")) {
+    std::string outFile = taskContext.get<std::string>("OUTFILE",0);
+    std::ofstream outfile(outFile);
+    if (!outfile.is_open()) {
+      throw std::runtime_error("Could not open file: " + outFile);
+    }
+    outfile << oss.str();
+    outfile.close();
+  } else {
+    std::cout << oss.str();
+  }
+
+  return EXIT_SUCCESS;
+}
+void AnalysisCutoffEngine::validate(const tadah::mlip::Task &task) {
+  // The command line refuses most of these first (the values an option
+  // takes, the options it needs and excludes); validate() checks them for
+  // a Task a C++ program builds too.
+  const auto &context = task.getContext();
+  if (context.contains("OUTFILE") && context.size("OUTFILE")!=1) {
+    throw std::runtime_error(
+        "tadah analysis cutoff writes one OUTFILE or none");
+  }
+  if (context.size("TYPE") > 1) {
+    throw std::runtime_error("tadah analysis cutoff takes one TYPE value");
+  }
+  if (context.size("RANGE") != 3) {
+    throw std::runtime_error(
+        "tadah analysis cutoff takes three RANGE values: start, stop and the "
+        "number of points");
+  }
+}
+
+} // namespace engines
+} // namespace mlip
+} // namespace tadah

@@ -1,0 +1,48 @@
+POTENTIAL_FORMAT 1
+# ta_lj_ream.tadah with the density cutoff RCUTMB 7, beyond the pair
+# cutoff RCUT2B 6.5, and the quintic Blip5 basis (C^4, support 3 / eta on
+# either side of its centre), so that the density lives up to 7: the
+# EAM-collapse tests of a density longer than the pair term, whose table is
+# then 0 from 6.5 up.
+#
+# Ta D2_LJ + DM_REAM fixture for the EAM-collapse certificate tests.
+# phi: the LJ pair term of ta_lj_cutdummy.tadah (the Tadah! 2.0.0 quickstart
+# potential), its WATOM 73 folded into the two LJ weights (WATOM is 1 here so
+# the REAM density is not rescaled).
+# rho/F: DM_REAM Blip (basis 0) with the grids of MODELS/tests/test_dm_ream.cpp;
+# the last five weights are the embedding coefficients. RHOFORM SIGNED:
+# the density of every tadah before 2.0.0 (every amplitude is > 0 here).
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_ream.tadah -o ta_lj_ream.tadah
+# Not known: the reference of the embedding function of the fit of old/ta_lj_ream.tadah, a DM_REAM potential without EMBF0: ta_lj_ream.tadah has EMBF0 ZERO, as a load of old/ta_lj_ream.tadah takes it; for a fit in the raw basis the line EMBF0 FREE in its place gives the results of the fit
+# The FITMODE block is reconstructed from the lines of old/ta_lj_ream.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA            0
+#         ENDOBJECTIVE
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+AMPGRIDMB         0.400000000000000022   0.25   0.119999999999999996   0.0500000000000000028
+ATOM              Ta
+BIAS              false
+CEMBFUNC          0   0.400000000000000022   0.800000000000000044   1.19999999999999996   1.60000000000000009
+CGRIDMB           1   2   3   4
+DIMER             false   0   false
+EMBF0             ZERO
+INIT2B            true
+INITMB            true
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCTYPEMB          Cut_Cos
+RCUT2B            6.5
+RCUTMB            7
+RHOFORM           SIGNED
+SEMBFUNC          1.5   1.5   1.5   1.5   1.5
+SGRIDMB           1   1   1   1
+TYPE2B            D2_LJ   Ta   Ta
+TYPEMB            DM_REAM   3   4   4   4   5   5   0   0   Ta   Ta
+WATOM             1
+WEIGHTS           1036.9075745002699   190120.978458956582   -1.19999999999999996   -0.900000000000000022   -0.599999999999999978   -0.299999999999999989   0.100000000000000006

@@ -1,0 +1,8 @@
+Quantity,Value
+Best loss (single.train),22.890
+Best loss (config.train),20.501
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (single.train),5.202
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),4.000
+Evaluations (single.train),144
+Evaluations (config.train),148
+Status (config.train),STOPPED -- stagnation: no new best in 12 evaluations after 3 restart(s)

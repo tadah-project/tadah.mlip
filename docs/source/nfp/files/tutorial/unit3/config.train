@@ -1,0 +1,88 @@
+# A nested fit around the values of Unit 2, trained on solid MD with and without
+# a vacancy, with indexed energy and force targets for each validation
+# dataset. Unit 2's compressed crystals are validation data here.
+CONFIG     ../unit3/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: the solver runs one candidate at a time
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb  # 88 snapshots, 54 atoms
+        DBFILE ../../data/ta_vac_train.tadahdb # 40 snapshots, 53 atoms
+    ENDDATA
+    DATA
+        ID     val
+        # Three datasets, numbered in the order of their files on the DBFILE
+        # lines (one file per line here), as the indexed lines of STAGE2 count
+        # them.
+        DBFILE ../../data/ta_md_val.tadahdb       # (1) solid MD, 44 snapshots
+        DBFILE ../../data/ta_vac_val.tadahdb      # (2) vacancy MD, 20 snapshots
+        DBFILE ../../data/ta_strain_max20.tadahdb # (3) 33 compressed crystals
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        # Evidence regularisation limits linear parameters poorly determined by
+        # the data.
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            # The error scales of Unit 2 treat both cell sizes alike.
+            ESIGMA     2             # meV/atom
+            FSIGMA     0.1           # eV/Å
+            SSIGMA     0.5           # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # AUTO is refused on the distance cutoffs (the neighbour list is sized
+        # from the upper bound), so both cutoffs have explicit bounds.
+        # The pair cutoff from the centre of the outermost pair blip (6.0 Å) to
+        # 8.0 Å. Every blip ends by 7.0 Å: above that a larger cutoff adds no
+        # neighbour, it only flattens the Cut_Poly7 taper, which scales every
+        # pair. The upper bound allows a flatter taper than Unit 2's 7.5 Å
+        # limit.
+        FIT        RCUT2B (1) 6.0 8.0
+        # The density cutoff from just past the second bcc shell at a0
+        # (3.32 Å) to Unit 2's upper bound. Unit 2's best lies more than one
+        # first step (a quarter of the range, 0.91 Å) above the lower bound,
+        # so the solver starts there: a start within a step of a bound is
+        # moved.
+        FIT        ta.density.cutoff.radius (1) 3.35 7.0
+        # A factor of 2 either side of the value in ta.arch varies the
+        # Gaussian density factor exp(-ETA r^2) on a multiplicative scale.
+        # The bounds are about 0.06970-0.2788 Å^-2. At a0 the second-shell
+        # Gaussian factor is 83-46 % of the first-shell value between them.
+        FIT        ta.density.eta (1) AUTO RATIO 2 LOG
+        OBJECTIVE
+            # Energies: one line per validation dataset, with loss-term weight
+            # 1/(fixed accuracy)^2. The energy term is the mean of the three
+            # losses.
+            PC_ERMSE   (1) 0 0.25     # MD: 2 meV/atom, as in Unit 2
+            PC_ERMSE   (2) 0 0.25     # vacancy: 2 meV/atom, the error scale
+            # Compressed crystals: 10 meV/atom, about 1 % of the energy that
+            # 20 % compression adds (0.9-1.2 eV/atom).
+            PC_ERMSE   (3) 0 0.01
+            # Forces: a fixed accuracy of 0.1 eV/Å. The compressed crystals have
+            # zero forces by symmetry, so their loss-term weight is 0. The force
+            # term is the mean over the three datasets as well: in the MD and
+            # vacancy datasets 0.1 eV/Å counts as much as 2 meV/atom.
+            PC_FRMSE   (1-2) 0 100
+            PC_FRMSE   (3) 0 0
+            # Stresses: fixed accuracy 0.5 GPa gives loss-term weight 4. The
+            # global target scores the mean stress error; indexed stress
+            # targets could instead assign a separate accuracy to each dataset.
+            PC_SRMSE_GPA 0 4
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            MAXEVAL  75           # 25 per fitted value, as in Unit 2
+            # The start is Unit 2's result, but the vacancy and
+            # compressed-crystal data move the best values: first steps a
+            # quarter of a range.
+            STEP     0.25
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

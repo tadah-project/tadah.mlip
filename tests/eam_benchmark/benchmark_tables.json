@@ -1,0 +1,30 @@
+{
+ "about": "The data of the tables of the EAM benchmark (eam_benchmark.py). classes: the force target (meV/A) of each class of table; cubic knots: tables whose functions are cubic splines through a few knots, whose phi'' jumps at the knots, which a uniform basis follows slowly. tables: by file name, the class; for a table with a known limit, its cause, and the limits that replace the targets of the errors it misses (1.25 times the errors of tadah expand at its defaults, rounded up to two digits), or its scan (the smallest and the largest a/a0; default 0.75 1.10) and liquid (false: the lattice scan alone).",
+ "classes": {
+  "smooth": {"force_mev_a": 1.0},
+  "cubic knots": {"force_mev_a": 30.0}
+ },
+ "tables": {
+  "Al_mm.eam.fs": {
+   "class": "cubic knots", "scan": [0.9, 1.1], "liquid": false,
+   "cause": "The table's F runs away at the densities of the default scan, as tadah expand warns: the scan from a/a0 = 0.9, at which no liquid-like structure fits (no two atoms closer than r_min up to a/a0 = 1.1)."
+  },
+  "Al_zhou.eam.alloy": {"class": "smooth"},
+  "Cu_mishin1.eam.alloy": {
+   "class": "smooth", "limits": {"force_mev_a": 1.7},
+   "cause": "F' is off by about 0.012 at rho_low, where the fit meets the quadratic that replaces F below it, and liquid-like structures reach host densities there."
+  },
+  "Cu_zhou.eam.alloy": {"class": "smooth"},
+  "Fe_mm.eam.fs": {"class": "cubic knots"},
+  "Mg_mm.eam.fs": {"class": "cubic knots"},
+  "W_zhou.eam.alloy": {
+   "class": "smooth",
+   "limits": {"scan_ambient_mev": 0.18, "force_mev_a": 840.0, "stress_gpa": 0.6},
+   "cause": "The table's F drops by about 2e-3 eV within 0.1 at rho = 42.8, which the interpolation of LAMMPS turns into a notch of F'; the smooth expansion does not follow it at any MAXBASIS."
+  },
+  "Zr_mm.eam.fs": {
+   "class": "cubic knots", "limits": {"force_mev_a": 350.0, "stress_gpa": 0.094},
+   "cause": "Liquid-like structures reach host densities below rho_low, where tadah expand replaces F by a quadratic; above rho_low F' is off by less than 1e-3."
+  }
+ }
+}

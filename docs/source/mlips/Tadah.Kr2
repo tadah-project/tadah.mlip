@@ -1,0 +1,38 @@
+POTENTIAL_FORMAT 1
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/Tadah.Kr2 -o Tadah.Kr2
+# The FITMODE block is reconstructed from the lines of old/Tadah.Kr2; no run resolved it.
+# FITMODE
+#     VERBOSE 0
+#     STAGE1
+#         OBJECTIVE
+#             ALPHA     1
+#             BETA     1
+#             FORCE     false
+#             LAMBDA     0
+#             STRESS     false
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#             RANK_TOL -1
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Kr
+BIAS              false
+CGRID2B           1.31108032399999996   3.56609515199999993   0.858288918600000006   1.50992312300000009   4.55014421500000044   2.0446571389999999   2.86070284700000022
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Poly   Cut_Cos
+RCUT2B            6.38627771200000005   11.9999148499999997
+SGRID2B           4.45695133699999957   0.715512811400000004   3.15161229899999995   2.46398932299999984   0.0646386105999999933   2.12688772899999989   0.435289339100000006
+TYPE2B            D2_mJoin
+TYPE2B            D2_ZBL   -1   -1   -1   -1   Kr   Kr
+TYPE2B            D2_BP   7   7   Kr   Kr
+WATOM             36
+WEIGHTS           0.400755089299999978   0.0842062731499999967   0.00123144391400000007   0.186639640200000012   0.0947580368300000031   -9.90205425600000036e-05   0.0119164484700000003   -0.00375624750500000004

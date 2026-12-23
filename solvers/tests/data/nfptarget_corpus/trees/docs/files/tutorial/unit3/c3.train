@@ -1,0 +1,12 @@
+# Training configuration (--config): the data of Unit 3 and the
+# architecture of its page, started at Unit 2's best values.
+DBFILE     ../../data/ta_md_train.tadahdb  # 88 snapshots, 54 atoms
+DBFILE     ../../data/ta_vac_train.tadahdb # 40 snapshots, 53 atoms
+FORCE      true
+STRESS     true
+ESIGMA     2             # meV/atom
+FSIGMA     0.1           # eV/Å
+SSIGMA     0.5           # GPa
+CONFIG     ../../tutorial/unit3/ta.arch
+OALGO      3
+LAMBDA     -1

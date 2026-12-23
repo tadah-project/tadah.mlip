@@ -1,0 +1,3 @@
+[stage 2] WARM seed seed_pot.tadah does not declare EMBF0: it is read as EMBF0 ZERO (the default), the EMBF0 of this run.
+[stage 2] WARM: the starting point is read from seed_pot.tadah, which gives the starting value of 1 fitted value
+[stage 2] the INIT block on line 5 (WARM, LHS) gives 4 starting points

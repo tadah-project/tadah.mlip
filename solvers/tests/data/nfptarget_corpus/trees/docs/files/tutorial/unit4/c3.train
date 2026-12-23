@@ -1,0 +1,18 @@
+# Training configuration (--config): the data of Unit 3 with the
+# elastic-response cells at priority 6000, the relaxed vacancy cells at
+# priority 300 and the compressed bcc cells at priority 1e-4, and the
+# architecture of Unit 4's page, started at Unit 2's best values.
+DBFILE     ../../data/ta_md_train.tadahdb
+DBFILE     ../../data/ta_vac_train.tadahdb
+DBFILE     ../../data/ta_elastic.tadahdb
+DBFILE     ../../data/ta_vac_relax.tadahdb
+DBFILE     ../../data/ta_eos_short.tadahdb
+WDBFILE    1 1 6000 300 1e-4
+FORCE      true
+STRESS     true
+ESIGMA     2             # meV/atom
+FSIGMA     0.1           # eV/Å
+SSIGMA     0.5           # GPa
+CONFIG     ../../tutorial/unit4/ta.arch
+OALGO      3
+LAMBDA     -1

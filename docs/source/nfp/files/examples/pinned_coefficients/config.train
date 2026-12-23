@@ -1,0 +1,85 @@
+# Tutorial Unit 2's starting descriptor, with three linear parameters out of
+# the training data's reach held fixed, and one held linear parameter of
+# the embedding term fitted in STAGE2.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: the solver runs one candidate at a time
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        # Hot MD and 400 GPa snapshots. The energies of the 400 GPa ones depend
+        # on linear parameter 26; those at 250 GPa and below, hardly. These
+        # snapshots set parameter 26, so ta_md_ext_train (other steps of the
+        # same MD runs) stays unseen for the check after the nested fit.
+        DBFILE ../../data/ta_md_ext_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        # The fit of Unit 2.
+        FIT        LAMBDA
+        # Linear parameters 1-17 belong to the pair term, 18-28 to embedding
+        # blips centred at rho = 0, 1, ..., 10 (blip k at rho k, support
+        # k-3 to k+3). The training densities end at rho 5.75: blips 9 and 10
+        # (parameters 27 and 28) start above them, and blip 8 (26) reaches
+        # them only with its lowest tail, under 0.4 % of its peak. Without
+        # these constraints the prior gives blips 9 and 10 zero values and
+        # blip 8 one far below its neighbours, so F falls inside the grid, which
+        # extends to rho 13.
+        # The fitted parameters rise from -12.70 at rho 2 to -1.94 at rho 7:
+        # a mean increment of 2.15. Continuing from rho 7 gives about 0.2, 2.4
+        # and 4.5, the values of this start, which keeps rising until
+        # the finite grid bends it over. These values specify extrapolation,
+        # not a monotonicity constraint: the solver can introduce a local dip
+        # in F.
+        # Through the tail of blip 8, the pins move the other embedding
+        # parameters by about 0.4 and the errors on the solid MD by under
+        # 2 %.
+        # Of blips 8-10, only blip 8 reaches the 400 GPa densities (rho
+        # 5.7-7.5) with the part above a quarter of its peak (rho 6.75-9.25);
+        # STAGE2 fits parameter 26. The data reach only blip 9's flank; blip
+        # 10 remains out of reach.
+        FIX        WEIGHTS (26,27,28) 0.2 2.4 4.5
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The start, 0.2 in STAGE1, continues the fitted parameters of F.
+        # The bounds extend 20 either side of 0, about ten times the increment
+        # of F's parameters, allowing the compressed snapshots to set its value.
+        # The index names linear parameter 26, not a position in the FIX
+        # line.
+        FIT        WEIGHTS (26) -20 20
+        OBJECTIVE
+            # Loss-term weights use 1/(fixed accuracy)^2, independently of the
+            # fit. The accuracies are 2 meV/atom, 0.1 eV/Å and 0.5 GPa.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            # Training rows reach the pinned blips only through the tail of
+            # blip 8, so parameter 26 hardly changes the fitted part, and the
+            # predictions are nearly linear in it. With one validation
+            # dataset, its L2 loss is then close to a parabola. BOBYQA models
+            # the loss by a parabola: three evaluations fix it and the fourth
+            # lands next to its minimum. Six further evaluations shrink the
+            # step.
+            MAXEVAL  10
+            STEP     0.25         # a guessed start: first steps 10 either side
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

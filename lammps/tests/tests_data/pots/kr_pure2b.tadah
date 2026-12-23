@@ -1,0 +1,31 @@
+POTENTIAL_FORMAT 1
+# Pure two-body Kr fixture for the pair-collapse (phi-only) fast path tests.
+# D2_Knot5, 21 knots, Cut_Dummy, linear model, INITMB false -- the ROUND6
+# HPO champion of the Kr two-body fit (physical scale, mechanically stable).
+# The lines of the keys EWEIGHT, FWEIGHT and SWEIGHT, which Tadah! 2.0.0
+# retired and no load of a potential reads, are left out.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/kr_pure2b.tadah -o kr_pure2b.tadah
+# The FITMODE block is reconstructed from the lines of old/kr_pure2b.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             FORCE             false
+#             LAMBDA            0
+#             STRESS            false
+#         ENDOBJECTIVE
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Kr
+BIAS              false
+CGRID2B           5.65418067907119948   5.4112520655698475   3.21733152180181126   3.93082451584667725   2.53777965997161958   2.25074863772590561   3.7375683021032291   2.292155276555361   4.16611898762162003   3.89565953841439683   3.88282837016763116   5.10401240740307216   1.89262262542663362   1.86152842904404303   6.19717205253138115   6.0890921228409649   6.7444892328735575   7.24474446573326869   7.32776100851808909   8.27448601705976117   8.11694107481664417
+INIT2B            true
+INITMB            false
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCUT2B            8.27448601705976117
+TYPE2B            D2_Knot5   21   0   Kr   Kr
+WATOM             1
+WEIGHTS           0.00202234103545259614   -0.234834468777806615   -0.176955931611558204   -0.101273818977953803   -0.640091273014962159   -0.371627635837921522   -0.122730970028676681   -0.639591836790447621   0.88993805552868166   -0.501552854167752749   -0.306677826118867403   0.142464681149275907   -0.541937682987483349   -0.0854163596791977925   0.0858345714240447977   0.000135043203549349008   0   -0.0119370575594907723   0   0   6.90371680868999966e-07

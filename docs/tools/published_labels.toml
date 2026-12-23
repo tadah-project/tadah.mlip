@@ -1,0 +1,119 @@
+# The labels of the published site, release 1.5.0 (tag v1.5.0), by the
+# HTML page that holds each one: the `.. _label:` lines of its pages under
+# docs/source and of the files they include, the two labels of the
+# introduction of config/config_keys.html (config/read_toml.py) and, on
+# that page, one label per key of the CORE blueprint of version 1.5.0,
+# which its build read. A link reaches a label by its HTML id: the label
+# in lower case, each run of other characters than letters and digits
+# replaced by a hyphen. The test of published_labels.py holds this list.
+version = 1
+release = "1.5.0"
+
+[pages]
+"API/atom.html" = [
+    "API_ATOM",
+]
+"API/config.html" = [
+    "CONTEXT",
+]
+"API/descriptors.html" = [
+    "API_DESCRIPTORS",
+]
+"API_examples.html" = [
+    "api_examples", "ex1", "ex2",
+]
+"anneal.html" = [
+    "anneal_keys", "tadah_anneal_block", "tadah_anneal_corana",
+    "tadah_anneal_journal",
+]
+"anneal_pt.html" = [
+    "anneal_pt_guide", "anneal_pt_init_jitter_ladder", "anneal_pt_journal",
+    "anneal_pt_reference", "tadah_anneal_pt_block",
+]
+"asa.html" = [
+    "asa_optimizer",
+]
+"config/config_keys.html" = [
+    "add", "ALPHA", "AMPGRIDMB", "analytics", "append", "ATOM", "atompair",
+    "AUDIT", "AUDIT_SAMPLE", "BASIS", "BETA", "bias", "bondenergy",
+    "CEMBFUNC", "CGRID2B", "CGRIDMB", "chunk", "config", "ConfigSection",
+    "dbfile", "deg", "derivative", "dft-file", "DIMER", "eam", "eamfast",
+    "edit", "efilter", "error", "eshift", "eshift_atom", "eshift_dbatom",
+    "eta", "even", "EWEIGHT", "eweight_temp", "explore", "ffilter",
+    "FIXINDEX", "FIXWEIGHT", "force", "format", "func", "fuse", "FWEIGHT",
+    "HEALTH_LOG", "hpofileout", "hpotarget", "in_place", "index", "init",
+    "INIT2B", "INITMB", "KDEG2B", "KDEGEMB", "KDEGMB", "LAMBDA", "lscale",
+    "MBLOCK", "merge", "MODEL", "MPARAMS", "MPIWPCKG", "n2b", "NBLOCK",
+    "nf_basis", "NMEAN", "no_eshift", "no_lscale", "NORM", "nrho_basis",
+    "NSTDEV", "numeric", "OALGO", "optim_pct", "optimizer", "option",
+    "outfile", "output_grid_scale", "pct", "percent", "potential", "quantity",
+    "random", "range", "RCTYPE2B", "RCTYPEMB", "RCUT2B", "RCUTENV", "RCUTMB",
+    "refine", "refit_basis", "refit_compact_insert_topk",
+    "refit_compact_jitters", "refit_compact_merge", "refit_compact_nmax",
+    "refit_compact_opt_every", "refit_compact_samples", "refit_compact_seed",
+    "refit_compact_share", "refit_compact_stall", "refit_constrain_f0",
+    "refit_curve_deriv_weight", "refit_curve_relax", "refit_curve_weighting",
+    "refit_level", "refit_log", "refit_max_escalations", "refit_mode",
+    "refit_objective", "refit_placement", "refit_r_lo_frac",
+    "refit_reach_margin", "refit_reach_smin", "refit_tol_ambient",
+    "refit_tol_compressed", "remove", "rescale", "retarget",
+    "retarget_rcut2b", "retarget_rcutmb", "SBASIS", "SEMBFUNC", "set",
+    "SETFL", "setfl_out", "SGRID2B", "SGRIDMB", "shuffle", "SIGMA", "stress",
+    "structure", "SupportedKEYS", "SWEIGHT", "task", "threshold", "type",
+    "TYPE2B", "TYPEMB", "uncertainty", "uniform", "validation", "verbose",
+    "WATOM", "wdbfile", "wdbfile_auto", "WEIGHTS", "zero_com_force",
+]
+"contribute.html" = [
+    "contact",
+]
+"cutoffs.html" = [
+    "cutoffs",
+]
+"descriptors.html" = [
+    "composite_descriptors", "descriptors",
+]
+"examples.html" = [
+    "cli_example_0", "cli_example_1", "cli_example_2", "cli_example_3",
+    "cli_examples",
+]
+"glossary.html" = [
+    "glossary",
+]
+"hpo.html" = [
+    "diagnostic_markers", "failscore_grading", "hpo_fixweight",
+    "hpo_knot_rcut", "hpo_load_transforms", "loss_functions",
+    "nested_fitting", "nfp_manual", "nfp_quick_start", "output_files",
+    "performance_constraints", "performance_parallelism", "restart_decorator",
+    "search_space_constraints", "search_space_scaling", "strategy_block",
+    "tadah_anneal_mpi", "warmstart_protocol",
+]
+"hpo_examples.html" = [
+    "hpo_examples",
+]
+"installation.html" = [
+    "building_tadah", "compiling_and_linking", "configuration_options",
+    "gofasterstripe", "installation", "installation_lammps",
+    "installation_nfp", "requirements", "troubleshooting",
+]
+"intro.html" = [
+    "introduction", "obtaining_tadah",
+]
+"mlips.html" = [
+    "mlips",
+]
+"optimizer.html" = [
+    "anneal_vocabulary", "hpo_optimizer", "tadah_anneal_pa_block",
+]
+"quickstart.html" = [
+    "config_file", "dataset", "prediction", "task_file", "training", "units",
+]
+"refit.html" = [
+    "refit", "refit_dense", "refit_edit", "refit_rcut_contract",
+    "refit_retarget",
+]
+"regressors.html" = [
+    "regressors",
+]
+"training.html" = [
+    "load_transforms", "train_outputs", "training_page",
+]

@@ -1,0 +1,41 @@
+ATOM H
+WATOM 1.0
+INIT2B true
+INITMB false
+TYPE2B D2_BP 2 2 H H
+CGRID2B 1.0 2.0
+SGRID2B 0.5 1.0
+RCTYPE2B Cut_PT
+RCUT2B 5.0
+MODEL M_BLR BF_Linear
+
+FITMODE
+    STRATEGY NFP
+    VERBOSE 0
+    DATA
+        ID train
+        DBFILE dummy.db
+    ENDDATA
+    STAGE1
+        TRAINING train
+        OBJECTIVE
+            LAMBDA 1e-3
+        ENDOBJECTIVE
+        SOLVER
+            LIB TADAH
+            ALGO CHOLESKY
+        ENDSOLVER
+    ENDSTAGE1
+    STAGE2
+        FIT   CGRID2B (1) 0.5 1.5
+        OBJECTIVE
+            PC_ERMSE 0 1
+        ENDOBJECTIVE
+        SOLVER
+            LIB ASA
+            ALGO ASA
+            MAXEVAL 10
+            PARAM User_Quench_Param_Scale[1] 1.5
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

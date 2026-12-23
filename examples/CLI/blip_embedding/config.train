@@ -1,0 +1,39 @@
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    FORM NONNEG
+    CENTRES 2.88               # the first neighbour shell of bcc Ta
+    ETA 8.0
+    AMPLITUDES 1.0
+    CUTOFF
+      TYPE Cut_Poly7           # smooth to the 3rd derivative at 5.0 A
+      RADIUS 5.0
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    BASIS Blip5
+    CENTRES 0.5 0.75 1.0 1.25 1.5  # wide blips: each overlaps the
+    ETA 3.0 3.0 3.0 3.0 3.0        # densities of the data, the lowest
+                                   # reach rho = 0
+    REFERENCE ZERO             # F(0) = 0
+  ENDEMBEDDING
+ENDDESCRIPTOR
+WATOM    0.341                 # rho = 1 in the crystal of the data
+
+MODEL    M_BLR BF_Linear
+
+FITMODE
+    DATA
+        DBFILE  tdata.db
+    ENDDATA
+    STAGE1
+        OBJECTIVE
+            LAMBDA  1e-7
+        ENDOBJECTIVE
+        SOLVER
+            LIB   TADAH
+            ALGO  SVD
+        ENDSOLVER
+    ENDSTAGE1
+ENDFITMODE

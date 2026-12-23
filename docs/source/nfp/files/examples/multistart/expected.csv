@@ -1,0 +1,27 @@
+Quantity,Value
+Best loss (single.train),22.456
+Best RCUT2B (Å) (single.train),7.500
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (single.train),4.741
+Best loss (multistart.train),22.417
+Best RCUT2B (Å) (multistart.train),6.549
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (multistart.train),4.742
+Best loss of start 1 (multistart.train),22.456
+Best RCUT2B of start 1 (Å) (multistart.train),7.500
+Best TA.DENSITY.CUTOFF.RADIUS of start 1 (Å) (multistart.train),4.741
+Best loss of start 2 (multistart.train),22.456
+Best RCUT2B of start 2 (Å) (multistart.train),7.500
+Best TA.DENSITY.CUTOFF.RADIUS of start 2 (Å) (multistart.train),4.741
+Best loss of start 3 (multistart.train),22.456
+Best RCUT2B of start 3 (Å) (multistart.train),7.500
+Best TA.DENSITY.CUTOFF.RADIUS of start 3 (Å) (multistart.train),4.740
+Best loss of start 4 (multistart.train),22.417
+Best RCUT2B of start 4 (Å) (multistart.train),6.548
+Best TA.DENSITY.CUTOFF.RADIUS of start 4 (Å) (multistart.train),4.742
+Best loss of start 5 (multistart.train),22.417
+Best RCUT2B of start 5 (Å) (multistart.train),6.548
+Best TA.DENSITY.CUTOFF.RADIUS of start 5 (Å) (multistart.train),4.742
+Best loss of start 6 (multistart.train),23.474
+Best RCUT2B of start 6 (Å) (multistart.train),6.525
+Best TA.DENSITY.CUTOFF.RADIUS of start 6 (Å) (multistart.train),5.271
+Status (single.train),STOPPED -- NLopt ended its run itself (nlopt roundoff-limited); the best evaluation so far is kept
+Evaluations (multistart.train),300

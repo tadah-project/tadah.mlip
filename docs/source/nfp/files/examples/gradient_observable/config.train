@@ -1,0 +1,72 @@
+# A gradient refinement of Unit 2's best point with the cohesive energy of
+# the relaxed crystal in the loss, and the settings the analytical gradient
+# of the loss needs.
+CONFIG     ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb  # the validation data of Unit 2
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        OBJECTIVE
+            FORCE      true
+            # The analytical gradient does not differentiate stress rows.
+            STRESS     false
+            # The energy and force error scales match Unit 2. The loss terms
+            # use these fixed accuracies for their loss-term weights.
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            LAMBDA     1e-6
+        ENDOBJECTIVE
+        SOLVER
+            # The analytical gradient differentiates the normal equations
+            # (CHOLESKY) at a fixed penalty. A positive penalty keeps the
+            # normal equations nonsingular when the training densities leave an
+            # embedding blip unobserved.
+            LIB        TADAH
+            ALGO       CHOLESKY
+        ENDSOLVER
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds match Unit 2, retaining its range of pair and density
+        # cutoffs and density decay rates rather than restricting the
+        # refinement locally.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        OBJECTIVE
+            # Loss-term weights are 1/(fixed accuracy)^2 in each term's units.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            # The MD data hold no perfect crystal at 0 K. Its cohesive energy
+            # (eV/atom, DFT) is a target here, not only a guard against a
+            # broken crystal, so it gets the acceptable error of the energies,
+            # 2 meV/atom. The lattice constant starts at the DFT value; a
+            # potential that relaxes it out of 3.1-3.5 Å fails the evaluation.
+            # The loss-term weight remains fixed at 1/(0.002 eV/atom)^2 = 2.5e5.
+            PC_OBSERVABLE cohesive_energy --species Ta --target 8.11398 \
+                          --weight 2.5e5 --hotvar a0 3.1 3.5 3.32011
+        ENDOBJECTIVE
+        SOLVER
+            LIB      DLIB
+            ALGO     BFGS
+            # An analytical gradient counts as one evaluation whatever the
+            # number of fitted values. At an interior point, central
+            # differences need six loss evaluations here. An iteration also
+            # evaluates its line search. The budget leaves room for line-search
+            # trials; stopping tolerances can end the refinement before this
+            # limit.
+            MAXEVAL  80
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

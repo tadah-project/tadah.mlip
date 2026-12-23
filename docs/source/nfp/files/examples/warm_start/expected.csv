@@ -1,0 +1,13 @@
+Quantity,Value
+Best loss (run 1),20.754
+Best RCUT2B (Å) (run 1),6.538
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (run 1),4.539
+Best TA.DENSITY.ETA (Å^-2) (run 1),0.1311
+Best loss (config.train),19.681
+Best RCUT2B (Å) (config.train),6.550
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),4.258
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.1372
+Start loss (config.train),19.813
+Start RCUT2B (Å) (config.train),6.671
+Start TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),4.284
+Start TA.DENSITY.ETA (Å^-2) (config.train),0.1394

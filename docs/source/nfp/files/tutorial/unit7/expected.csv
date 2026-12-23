@@ -1,0 +1,29 @@
+Quantity,Value
+Best loss (../unit2/config.train),21.524
+Best loss (config.train),15.323
+Status (../unit2/config.train),MAXEVAL_REACHED -- maximum evaluations exhausted
+Status (config.train),MAXEVAL_REACHED -- maximum evaluations exhausted
+Best RCUT2B (Å) (../unit2/config.train),6.671
+Best RCUT2B (Å) (config.train),6.382
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (../unit2/config.train),4.284
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),4.40
+Best TA.DENSITY.ETA (Å^-2) (../unit2/config.train),0.1394
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.1627
+Energy RMSE ta_md_val (meV/atom) (../unit2/config.train),14.30
+Energy RMSE ta_md_val (meV/atom) (config.train),14.79
+Energy RMSE ta_md_test (meV/atom) (../unit2/config.train),18.12
+Energy RMSE ta_md_test (meV/atom) (config.train),20.68
+Energy RMSE ta_md_ext_val (meV/atom) (../unit2/config.train),929.5
+Energy RMSE ta_md_ext_val (meV/atom) (config.train),89.1
+Force RMSE ta_md_val (eV/Å) (../unit2/config.train),0.329
+Force RMSE ta_md_val (eV/Å) (config.train),0.337
+Force RMSE ta_md_test (eV/Å) (../unit2/config.train),0.3124
+Force RMSE ta_md_test (eV/Å) (config.train),0.321
+Force RMSE ta_md_ext_val (eV/Å) (../unit2/config.train),1.445
+Force RMSE ta_md_ext_val (eV/Å) (config.train),1.00
+Stress RMSE ta_md_val (GPa) (../unit2/config.train),0.805
+Stress RMSE ta_md_val (GPa) (config.train),1.02
+Stress RMSE ta_md_test (GPa) (../unit2/config.train),1.44
+Stress RMSE ta_md_test (GPa) (config.train),1.03
+Stress RMSE ta_md_ext_val (GPa) (../unit2/config.train),171.1
+Stress RMSE ta_md_ext_val (GPa) (config.train),4.50

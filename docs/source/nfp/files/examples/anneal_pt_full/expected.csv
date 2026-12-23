@@ -1,0 +1,28 @@
+Quantity,Value
+Best loss (calibrate.train),17.921
+Calibrated T_HOT (calibrate.train),45.73
+Start loss (config.train),44.930
+Best loss (config.train),7.7549
+Best RCUT2B (Å) (config.train),6.353
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),5.587
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.1125
+Best ESIGMA (meV/atom) (config.train),0.1204
+Best SSIGMA (GPa) (config.train),0.04700
+Start ERMSE (meV/atom) (config.train),35.12
+Best ERMSE (meV/atom) (config.train),41.06
+Start FRMSE (eV/Å) (config.train),0.2401
+Best FRMSE (eV/Å) (config.train),0.3865
+Start SRMSE_GPA (GPa) (config.train),1.614
+Best SRMSE_GPA (GPa) (config.train),2.542
+Best Ecoh (eV/atom) (config.train),8.119
+Best a0 (Å) (config.train),3.314
+Best Evf (eV) (config.train),2.257
+Best C11 (GPa) (config.train),255.5
+Best C12 (GPa) (config.train),180.5
+Best C44 (GPa) (config.train),66.64
+Best Ecoh - DFT (eV/atom) (config.train),0.005
+Best a0 - DFT (Å) (config.train),-0.007
+Best Evf - DFT (eV) (config.train),-0.731
+Best C11 - DFT (GPa) (config.train),-8.7
+Best C12 - DFT (GPa) (config.train),19.0
+Best C44 - DFT (GPa) (config.train),-8.16

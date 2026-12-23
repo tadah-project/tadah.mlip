@@ -1,0 +1,6 @@
+Quantity,Value
+Best loss,21.524
+Best RCUT2B (Å),6.671
+Best TA.DENSITY.CUTOFF.RADIUS (Å),4.284
+Best TA.DENSITY.ETA (Å^-2),0.1394
+Status,MAXEVAL_REACHED -- maximum evaluations exhausted

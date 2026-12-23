@@ -1,0 +1,20 @@
+# Target file (--hpotarget): one cutoff, searched on a grid.
+
+# The lower bound is the outermost pair-blip centre, 4.5 A. The upper
+# bound lies beyond every blip (the last ends at 6.5 A), where only
+# the taper changes.
+OPTIM      RCUT2B (1) 4.5 7.0
+# A fixed accuracy of 1 meV/atom gives a loss-term weight of 1.
+PC_ERMSE   0 1
+# C44 and C' = (C11 - C12)/2 at the DFT a0, recorded for every
+# candidate. Weight 0: energies of the equation of state choose
+# the cutoff, and a term of weight 0 still counts in the mean.
+PC_LAMMPS  --script ../../lammps/elastic.in --invar a0 3.32011 \
+           --varloss C44 74.8 0 --outvar Cp
+
+OPTIMIZER
+    LIB    TADAH
+    ALGO   GRID
+    PARAM  GRID_POINTS 11     # 0.25 A apart
+    THREADS 1                 # one worker: GRID evaluates one point at a time
+ENDOPTIMIZER

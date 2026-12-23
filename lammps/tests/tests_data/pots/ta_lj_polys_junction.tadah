@@ -1,0 +1,34 @@
+POTENTIAL_FORMAT 1
+# The D2_LJ potential of ta_lj_cutdummy.tadah (the Tadah! 2.0.0 quickstart
+# potential) with a Cut_PolyS switch. Cut_PolyS is only C^2 at its inner
+# radius rc - 1 (the third derivative jumps there), and
+# with this cutoff that junction, r = 8.00060436239767, lies at t = 0.95 of
+# table segment 7280 (nr = 8192): next to a node, where the force error of
+# the cubic Hermite table peaks in a narrow band between sparse check points.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_lj_polys_junction.tadah -o ta_lj_polys_junction.tadah
+# The FITMODE block is reconstructed from the lines of old/ta_lj_polys_junction.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA     0
+#         ENDOBJECTIVE
+#         SOLVER
+#             LIB TADAH
+#             ALGO SVD
+#         ENDSOLVER
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Ta
+BIAS              false
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_KRR   Kern_Linear
+NORM              false
+RCTYPE2B          Cut_PolyS
+RCUT2B            9.00060436239767014
+TYPE2B            D2_LJ   Ta   Ta
+WATOM             73
+WEIGHTS           14.2042133493187652   2604.39696519118615

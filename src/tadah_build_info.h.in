@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+// The compiler and the linear-algebra library of the build of tadah, which
+// `tadah info` prints, written by CMake at configure time (the top-level
+// CMakeLists.txt): no cost at run time.
+#ifndef TADAH_BUILD_INFO_H
+#define TADAH_BUILD_INFO_H
+
+#define TADAH_BUILD_COMPILER "@_tbi_compiler@"
+#define TADAH_BUILD_LINEAR_ALGEBRA "@_tbi_linear_algebra@"
+
+#endif  // TADAH_BUILD_INFO_H

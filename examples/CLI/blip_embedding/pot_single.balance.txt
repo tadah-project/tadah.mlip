@@ -1,0 +1,5 @@
+Fit balance: LAMBDA 1e-07; 5 coefficients, rank 5
+  error scales: ESIGMA 1 meV/atom
+  quantity  dataset   n   RMSE  unit      r/sigma     share     gamma
+  energy    all      50  3.990  meV/atom    3.990     1.000     5.000
+  prior                                            1.24e-08  2.36e-06

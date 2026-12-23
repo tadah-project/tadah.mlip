@@ -1,0 +1,8 @@
+Quantity,Value
+Best loss (random.train),20.266
+Best loss (config.train),20.202
+Best RCUT2B (Å) (config.train),8.000
+Best TA.DENSITY.CUTOFF.RADIUS (Å) (config.train),3.972
+Best TA.DENSITY.ETA (Å^-2) (config.train),0.07718
+Evaluations (random.train),180
+Evaluations (config.train),180

@@ -1,0 +1,52 @@
+# The baseline: the values of ta.arch, then random points in the bounds of
+# config.train (the density's ETA on its log scale), as many in all as
+# config.train evaluates.
+CONFIG     ../unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1              # one worker: one random point at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        FIT        RCUT2B (1) 6.0 8.0
+        FIT        ta.density.cutoff.radius (1) 3.3 8.0
+        FIT        ta.density.eta (1) 0.01 1.0 LOG
+        OBJECTIVE
+            # Fixed L2 loss-term weights are 1/(chosen accuracy)^2, as in
+            # Unit 2.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      TADAH
+            ALGO     RANDOM
+            # config.train evaluates 180 points: 90 in the exploration and 30
+            # in each local refinement (the first point of each moves onto a
+            # bound, so it is evaluated anew).
+            MAXEVAL  180
+            SEED     1            # random points: the same ones in every run
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

@@ -1,0 +1,43 @@
+# bcc Ta: a pair term and a many-body term. Quintic blips and septic
+# cutoffs keep the energy smooth to its third derivative at every distance
+# and density.
+
+# Pair centres span 2-6 Å, extending past the fifth bcc neighbour shell
+# at a0. Overlapping blips allow a smooth pair term over this interval.
+INIT2B     true
+TYPE2B     D2_Blip5 17 17 Ta Ta
+RCTYPE2B   Cut_Poly7
+RCUT2B     6.5            # config.train fits it in 6.0-7.5
+CGRID2B    LIN 17 2.0 6.0
+SGRID2B    LIN 17 3.0 3.0 # support 2 Å (6/eta); eight grid spacings
+
+# A density centred at zero gives a monotonically decaying contribution
+# exp(-ETA r^2) times the cutoff, rather than a peak at a neighbour shell.
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    FORM NONNEG
+    CENTRES 0.0
+    ETA 0.2               # config.train fits it in 0.05-1.0
+    AMPLITUDES 1.0
+    CUTOFF
+      TYPE Cut_Poly7
+      RADIUS 5.0          # config.train fits it in 4.0-7.0
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    # Overlapping embedding blips cover densities up to 13, rather than
+    # ending at the last centre (10). ETA is one over the spacing of the
+    # centres.
+    BASIS Blip5
+    CENTRES 0 1 2 3 4 5 6 7 8 9 10
+    ETA 1 1 1 1 1 1 1 1 1 1 1
+    # F(0) = 0, so the isolated atom has zero energy.
+    REFERENCE ZERO
+  ENDEMBEDDING
+ENDDESCRIPTOR
+# The density amplitude stays fixed to keep the fit to three parameters.
+WATOM      3.0
+
+MODEL      M_BLR BF_Linear

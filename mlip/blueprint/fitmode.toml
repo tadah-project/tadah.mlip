@@ -1,0 +1,790 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+###############################################################################
+# The registry of the FITMODE block: the blocks and keys that every build
+# reads, with the strategies, the objective forms and the closed-form
+# algorithms. The optional module of the iterative solvers keeps the entries
+# of its own (the loss lines, its algorithms and their blocks) in a registry
+# of its own, with a header of its own.
+#
+# gen_fitmode.py writes include/tadah/mlip/fit/fitmode_registry_gen.h from
+# this file alone, and src/fitmode_texts_gen.cpp, the texts that `tadah
+# explain` prints, from the doc and text fields of this file and from the
+# registry of the module (solvers/blueprint): its keys and blocks with the
+# blocks of FITMODE they stand in, so that a build without the module
+# explains them too. Both are checked in, and the test
+# tadah_fitmode_registry_sync runs `gen_fitmode.py --check`, which fails
+# when either differs from what the registries give. The reference
+# pages of the documentation (docs/source/config/read_fitmode.py) show
+# each entry with the text of its doc or text field.
+#
+# Tables and fields. Names are written in upper case, as a file writes them
+# (a file may write a key in any letter case).
+#
+# [meta]
+#   version       the layout of this file: 1 (the generator refuses another)
+#
+# [[strategy]]    an arrangement of stages, the value of STRATEGY
+#   name
+#   stages        the number of its stages: the blocks STAGE1 to STAGE<n>
+#   forms         the default FORM of the objective of each stage, in order
+#   doc           what it is, as `tadah explain` prints it and its
+#                 reference entry shows it
+#
+# [[block]]
+#   name          for a numbered block, the name without its number: STAGE
+#   numbered      the number is part of the name: STAGE1 ... ENDSTAGE1
+#   parents       the blocks it opens directly in: ROOT, the top level of a
+#                 file, outside every block; STAGE, a stage of any number
+#   repeat        once: one block of the name in its parent; add: a block
+#                 of the name more is one more (DATA)
+#   doc           what it is, as `tadah explain` prints it and its
+#                 reference entry shows it
+#
+# [[form]]        a value of FORM, the form of the objective of a stage
+#   name
+#   lib, algo     the algorithm of a stage of this form whose SOLVER has no
+#                 LIB and ALGO line; empty: the optional module gives it
+#   model         the third value of MODEL that a stage of this form gives
+#                 its fit inside the program (2: the kernel fit of M_KRR,
+#                 FORM KERNEL; a configuration refuses the value); 0: none
+#   oalgo         whether the algorithm of a stage of this form gives a fit
+#                 OALGO
+#   training      whether the objective reads the TRAINING data of its stage
+#   validation    whether the objective reads the VALIDATION data of its
+#                 stage
+#
+# [[algorithm]]   a closed-form algorithm, LIB:ALGO
+#   lib, name
+#   oalgo         the value of OALGO it gives a fit
+#   forms         the forms it minimises
+#   keys          the solver keys it takes among those that only some
+#                 algorithms take (keys that no algorithm lists here are
+#                 keys of every algorithm of their block)
+#   implied_by    the line FIT <word> that implies it: FIT LAMBDA, the
+#                 evidence approximation; empty for none
+#   values        optional: a table of key = values, the values of a solver
+#                 key under this algorithm where they are fewer than those
+#                 of the key's own entry (the fields of [[key]] values)
+#
+# [[key]]
+#   name
+#   blocks        where its line stands: FITMODE, DATA, STAGE, OBJECTIVE,
+#                 SOLVER; a run setting that a stage may restate stands in
+#                 FITMODE and STAGE
+#   kind          the kind of a setting: run, data, objective or solver;
+#                 none for a key that is no setting (STRATEGY, and FIT, FIX,
+#                 TRAINING and VALIDATION, the lines of a stage)
+#   values        the values of its line, in order, each a table: type, and
+#                 by the type min, max, min_open and max_open (the bound
+#                 itself refused), excluded (numbers refused between the
+#                 bounds), words, case (exact, the default, or any),
+#                 optional, repeat (one value or more of the type end the
+#                 line). The types:
+#                   integer   a sign and decimal digits, from -2147483648 to
+#                             2147483647
+#                   unsigned  0, or decimal digits without a sign that start
+#                             with 1 to 9
+#                   digits    decimal digits only, without a sign, at most
+#                             18446744073709551615
+#                   number    a sign, digits, a fraction of digits after a
+#                             point and an exponent (1, -0.5, 2e-3; not .5
+#                             or 5.): a finite double
+#                   decimal   a sign, digits with one point at most and an
+#                             exponent (5, .5, 5., +1e-3): a finite double
+#                             that is 0 or not below the smallest normal
+#                             double in magnitude
+#                   word      one of words
+#                   bool      true or false
+#                   string    a word that holds a letter or a star: a file
+#                   name      any word: an ID, a LIB, an ALGO, a directory
+#                   tokens    the rest of the line, read by the grammar of
+#                             the key (FIT, FIX)
+#                   strategy  the name of a [[strategy]]
+#                   form      the name of a [[form]]
+#   default       the values the completed tree writes for a key not
+#                 given, as a file writes them, and for an optional value a
+#                 line leaves out; {strategy} is the name of the strategy
+#                 in lower case; none: the key has no default (FORM: that
+#                 of the stage, [[strategy]] forms; LIB and ALGO: those of
+#                 the form, [[form]])
+#   default_per   the key of the block whose values the default follows:
+#                 one value of the default for each of them
+#   repeat        once: a second line is refused; add: each line adds
+#   restate       a setting of the evaluations of a stage: a stage may
+#                 restate the run setting, or give it the value NONE, under
+#                 which the stage takes the default of the key; a line of it
+#                 where no stage makes evaluations (a closed-form algorithm)
+#                 is refused
+#   fit           a fit can determine the setting (a FIT line of the stage
+#                 around names it)
+#   training_only a data setting that acts on training data only: its
+#                 default is written in a block that a stage reads as
+#                 training data
+#   forms         objective keys: the forms whose objective reads the key
+#   read_with     the word of the line FIT <word> without which no fit reads
+#                 the setting: stage_context gives its default only to a
+#                 stage of that line, and a line of it to every stage (ALPHA
+#                 and BETA, the start of the evidence approximation: FIT
+#                 LAMBDA); none: every fit of its forms reads it
+#   module        mlip, read in every build; solvers, read only by the
+#                 iterative solvers of the optional module: the completed
+#                 tree writes it only for a run that has one, and a line of
+#                 a run setting of it in a run without one is refused
+#   context       how stage_context gives a fit its value: copy, under its
+#                 own name; derived, as a key of a fit that the resolver
+#                 derives from it (OALGO from ALGO and RANK_TOL, DBFILE
+#                 from TRAINING, FIXINDEX and FIXWEIGHT from FIX); none,
+#                 read by the strategy or the loader of the data, never by
+#                 a fit from its context
+#   doc           what it is, as `tadah explain` prints it and its
+#                 reference entry shows it; or
+#   text          where that text is: blueprint, the configuration key of
+#                 its name in the blueprint; module, the top-level key of
+#                 its name in the registry of the module. A key has one of
+#                 doc and text.
+#
+# [architecture]
+#   keys          the keys of the architecture of a configuration, which
+#                 stage_context copies from the context of its parse; no
+#                 other key of that context reaches a stage
+###############################################################################
+
+[meta]
+version = 1
+
+###############################################################################
+# Strategies
+###############################################################################
+
+[[strategy]]
+name = "SINGLE"
+doc = """\
+One fit: STAGE1 fits the potential to its training data with a closed-form \
+algorithm."""
+stages = 1
+forms = ["SUM"]
+
+[[strategy]]
+name = "NFP"
+doc = """\
+Nested fitting. STAGE2 fits the values that its FIT lines name, with an \
+iterative solver: each of its evaluations runs STAGE1, which fits the \
+linear parameters to the training data, and the loss of STAGE2 scores the \
+result on the validation data."""
+stages = 2
+forms = ["SUM", "LOSS"]
+
+###############################################################################
+# Blocks
+###############################################################################
+
+[[block]]
+name = "FITMODE"
+doc = """\
+How the potential of the configuration is fitted: the strategy, the data, \
+the stages and the run settings. tadah train reads one FITMODE block, in \
+the file of -c or in a file that it includes."""
+parents = ["ROOT"]
+repeat = "once"
+
+[[block]]
+name = "DATA"
+doc = """\
+A set of data: its datasets (DBFILE) and the data settings that apply to \
+them. A stage names the DATA blocks that it reads on its TRAINING and \
+VALIDATION lines, by their ID."""
+parents = ["FITMODE"]
+repeat = "add"
+
+[[block]]
+name = "STAGE"
+doc = """\
+A stage of the strategy, from STAGE1 to the last stage of the strategy: \
+what it fits (FIT) and holds fixed (FIX), the data that it reads \
+(TRAINING, VALIDATION), its OBJECTIVE and its SOLVER."""
+numbered = true
+parents = ["FITMODE"]
+repeat = "once"
+
+[[block]]
+name = "OBJECTIVE"
+doc = """\
+What the solver of the stage minimises: the form of the objective (FORM) \
+and its objective settings."""
+parents = ["STAGE"]
+repeat = "once"
+
+[[block]]
+name = "SOLVER"
+doc = """\
+How the stage minimises its objective: the algorithm (LIB and ALGO) and \
+its solver settings."""
+parents = ["STAGE"]
+repeat = "once"
+
+###############################################################################
+# Forms of an objective
+###############################################################################
+
+[[form]]
+name = "SUM"
+lib = "TADAH"
+algo = "SVD"
+model = 0
+oalgo = true
+training = true
+validation = false
+
+[[form]]
+name = "KERNEL"
+lib = "TADAH"
+algo = "CHOLESKY"
+model = 2
+oalgo = false
+training = true
+validation = false
+
+[[form]]
+name = "LOSS"
+lib = ""
+algo = ""
+model = 0
+oalgo = false
+training = false
+validation = true
+
+###############################################################################
+# Closed-form algorithms
+###############################################################################
+
+[[algorithm]]
+lib = "TADAH"
+name = "SVD"
+oalgo = 1
+forms = ["SUM"]
+keys = ["RANK_TOL"]
+implied_by = ""
+# RANK_TOL: below 1 and not 0; below 0, the machine precision.
+[algorithm.values]
+RANK_TOL = [{ type = "number", max = 1, max_open = true, excluded = [0] }]
+
+[[algorithm]]
+lib = "TADAH"
+name = "QR"
+oalgo = 2
+forms = ["SUM"]
+keys = []
+implied_by = ""
+
+[[algorithm]]
+lib = "TADAH"
+name = "SVD_EVIDENCE"
+oalgo = 3
+forms = ["SUM"]
+keys = ["RANK_TOL", "POSTERIOR", "LAMBDA_CRITERION"]
+implied_by = "LAMBDA"
+# RANK_TOL: below 1, as the key takes it; at 0 or below only a singular
+# value of 0 is left out.
+
+[[algorithm]]
+lib = "TADAH"
+name = "CHOLESKY"
+oalgo = 4
+forms = ["SUM", "KERNEL"]
+keys = []
+implied_by = ""
+
+###############################################################################
+# Directly in FITMODE: the strategy and the run settings
+###############################################################################
+
+[[key]]
+name = "STRATEGY"
+doc = """\
+The strategy of the fit: the arrangement of its stages, the blocks STAGE1 \
+to STAGE<n>."""
+blocks = ["FITMODE"]
+values = [{ type = "strategy" }]
+default = ["SINGLE"]
+context = "none"
+
+[[key]]
+name = "WORKERS"
+text = "module"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "digits", min = 1, max = 2147483647 }]
+default = ["1"]
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "VERBOSE"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "unsigned", max = 2147483647 }]
+default = ["1"]
+context = "copy"
+
+[[key]]
+name = "NUMERIC"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "unsigned" }]
+default = ["18"]
+context = "copy"
+
+[[key]]
+name = "OUTFILE"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "string" }]
+default = ["pot_{strategy}.tadah"]
+context = "copy"
+
+[[key]]
+name = "AUDIT"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "word", words = ["off", "warn", "error"], case = "any" }]
+default = ["off"]
+context = "copy"
+
+[[key]]
+name = "AUDIT_SAMPLE"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "integer" }]
+default = ["256"]
+context = "copy"
+
+[[key]]
+name = "HEALTH_LOG"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "word", words = ["summary", "full", "off"], case = "any" }]
+default = ["summary"]
+module = "solvers"
+context = "copy"
+
+# No default here: PROCESS, THREAD in the MPI build, which the optional
+# module knows.
+[[key]]
+name = "PC_ISOLATION"
+text = "module"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "word", words = ["THREAD", "PROCESS"] }]
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "PC_WORKER_TIMEOUT"
+text = "module"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "decimal", min = 0 }]
+default = ["0"]
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "ESHIFT_ATOM"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "bool" }]
+default = ["false"]
+context = "none"
+
+[[key]]
+name = "ESHIFT_DBATOM"
+text = "blueprint"
+blocks = ["FITMODE"]
+kind = "run"
+values = [{ type = "bool" }]
+default = ["false"]
+context = "none"
+
+[[key]]
+name = "OUTPUT"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits", min = 1 }]
+default = ["1"]
+restate = true
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "BOUTPUT"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits", min = 1 }]
+default = ["1"]
+restate = true
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "QFLUSH"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits" }]
+default = ["10"]
+restate = true
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "DIGITS"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits", min = 1, max = 15 }]
+default = ["6"]
+restate = true
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "DUMP"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits", min = 1 }, { type = "name" }]
+restate = true
+module = "solvers"
+context = "none"
+
+[[key]]
+name = "BDUMP"
+text = "module"
+blocks = ["FITMODE", "STAGE"]
+kind = "run"
+values = [{ type = "digits", min = 1 }, { type = "name" }]
+restate = true
+module = "solvers"
+context = "none"
+
+###############################################################################
+# DATA: the data settings
+###############################################################################
+
+[[key]]
+name = "ID"
+doc = """\
+The name of the DATA block, by which a TRAINING or VALIDATION line names \
+it. A FITMODE block of two DATA blocks or more gives each one an ID."""
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "name" }]
+context = "none"
+
+[[key]]
+name = "DBFILE"
+text = "blueprint"
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "string", repeat = true }]
+repeat = "add"
+context = "derived"
+
+[[key]]
+name = "WDBFILE"
+text = "blueprint"
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "number", min = 0, repeat = true }]
+default = ["1"]
+default_per = "DBFILE"
+fit = true
+training_only = true
+context = "derived"
+
+[[key]]
+name = "EFILTER"
+text = "blueprint"
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "number" }, { type = "number" }]
+context = "none"
+
+[[key]]
+name = "FFILTER"
+text = "blueprint"
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "number" }]
+context = "none"
+
+[[key]]
+name = "ZERO_COM_FORCE"
+text = "blueprint"
+blocks = ["DATA"]
+kind = "data"
+values = [{ type = "bool" }]
+default = ["false"]
+training_only = true
+context = "none"
+
+###############################################################################
+# STAGE<n>: what a stage fits and the data it reads
+###############################################################################
+
+[[key]]
+name = "FIT"
+doc = """\
+What the stage fits, one line for each. FIT LINEAR: the linear parameters \
+that no FIX line names, which a stage of the sum or the kernel system fits \
+without the line too. FIT LAMBDA: the LAMBDA of the stage, by the evidence \
+approximation or the cross-validation of LAMBDA_CRITERION \
+(TADAH:SVD_EVIDENCE). FIT <KEY> (<indices>) <low> <high> \
+[LIN | LOG | ASINH <c>]: values of a key, which an iterative solver fits \
+between the bounds; an AUTO form takes the place of the bounds. A path \
+names a setting of another stage or of a DATA block: \
+STAGE1.OBJECTIVE.ESIGMA (1), <ID>.WDBFILE (1)."""
+blocks = ["STAGE"]
+values = [{ type = "tokens" }]
+repeat = "add"
+context = "derived"
+
+[[key]]
+name = "FIX"
+doc = """\
+What the stage holds fixed among the linear parameters. FIX WEIGHTS \
+(<indices>) <value> ... holds those of the numbers given at the values \
+given, one value for each index; without values it holds them at the \
+values of the potential that the configuration includes. FIX LINEAR holds \
+every linear parameter of that potential."""
+blocks = ["STAGE"]
+values = [{ type = "tokens" }]
+repeat = "add"
+context = "derived"
+
+[[key]]
+name = "TRAINING"
+doc = """\
+The DATA blocks that the stage reads as training data, by their ID, joined \
+in the order of the line. Without the line, STAGE1 reads the one DATA \
+block of a FITMODE block that has one. TRAINING NONE: the stage reads no \
+training data and fits nothing, as STAGE1 of a nested fit can."""
+blocks = ["STAGE"]
+values = [{ type = "name", repeat = true }]
+context = "derived"
+
+[[key]]
+name = "VALIDATION"
+doc = """\
+The DATA blocks that the stage reads as validation data, by their ID, \
+joined in the order of the line: the data on which the loss of the stage \
+scores each evaluation."""
+blocks = ["STAGE"]
+values = [{ type = "name", repeat = true }]
+context = "none"
+
+###############################################################################
+# OBJECTIVE: the form, and the objective settings of the sum and of the
+# kernel system
+###############################################################################
+
+[[key]]
+name = "FORM"
+doc = """\
+The form of the objective of the stage. SUM: the sum over the training \
+data that a fit of the linear parameters minimises. KERNEL: the kernel \
+system of a model M_KRR. LOSS: the loss terms over the validation data. \
+Without the line, the strategy gives the form of each stage."""
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "form" }]
+forms = ["SUM", "KERNEL", "LOSS"]
+context = "derived"
+
+[[key]]
+name = "ENERGY"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "bool" }]
+default = ["true"]
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "FORCE"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "bool" }]
+default = ["false"]
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "STRESS"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "bool" }]
+default = ["false"]
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "ESIGMA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number", min = 0, min_open = true }]
+default = ["1"]
+fit = true
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "FSIGMA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number", min = 0, min_open = true },
+          { type = "number", min = 0, optional = true }]
+default = ["0.1", "0"]
+fit = true
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "SSIGMA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number", min = 0, min_open = true },
+          { type = "number", min = 0, optional = true }]
+default = ["0.5", "0"]
+fit = true
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "ENORM"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "word", words = ["ATOM", "SQRT"], case = "any" }]
+default = ["ATOM"]
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "LAMBDA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number", min = 0 }]
+default = ["0"]
+fit = true
+forms = ["SUM", "KERNEL"]
+context = "copy"
+
+[[key]]
+name = "ALPHA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number" }]
+default = ["1.0"]
+forms = ["SUM"]
+read_with = "LAMBDA"
+context = "copy"
+
+[[key]]
+name = "BETA"
+text = "blueprint"
+blocks = ["OBJECTIVE"]
+kind = "objective"
+values = [{ type = "number" }]
+default = ["1.0"]
+forms = ["SUM"]
+read_with = "LAMBDA"
+context = "copy"
+
+###############################################################################
+# SOLVER: the algorithm and the settings of the closed-form algorithms
+###############################################################################
+
+[[key]]
+name = "LIB"
+doc = """\
+The library of the algorithm of the solver, given with ALGO: TADAH for the \
+closed-form algorithms."""
+blocks = ["SOLVER"]
+kind = "solver"
+values = [{ type = "name" }]
+context = "derived"
+
+[[key]]
+name = "ALGO"
+doc = """\
+The algorithm of the solver, of the library that LIB names, given with \
+LIB. Without the two lines a stage takes the default algorithm of the form \
+of its objective, and TADAH:SVD_EVIDENCE under FIT LAMBDA."""
+blocks = ["SOLVER"]
+kind = "solver"
+values = [{ type = "name" }]
+context = "derived"
+
+[[key]]
+name = "RANK_TOL"
+doc = """\
+The rank threshold of TADAH:SVD and TADAH:SVD_EVIDENCE: the fit leaves out \
+each singular direction whose singular value is at most RANK_TOL times the \
+largest. Below 0, TADAH:SVD takes the machine precision; at 0 or below, \
+TADAH:SVD_EVIDENCE leaves out only a singular value of 0."""
+blocks = ["SOLVER"]
+kind = "solver"
+values = [{ type = "number", max = 1, max_open = true }]
+default = ["1e-8"]
+fit = true
+context = "derived"
+
+[[key]]
+name = "POSTERIOR"
+text = "blueprint"
+blocks = ["SOLVER"]
+kind = "solver"
+values = [{ type = "bool" }]
+context = "copy"
+
+[[key]]
+name = "LAMBDA_CRITERION"
+text = "blueprint"
+blocks = ["SOLVER"]
+kind = "solver"
+values = [{ type = "word", words = ["EVIDENCE", "GCV", "LOO"], case = "any" }]
+context = "copy"
+
+###############################################################################
+# The architecture
+###############################################################################
+
+[architecture]
+keys = ["ATOM", "WATOM", "BIAS", "NORM", "INIT2B", "INITMB", "TYPE2B",
+        "TYPEMB", "RCTYPE2B", "RCTYPEMB", "RCUT2B", "RCUTMB", "RIN2B", "RINMB",
+        "PENV2B", "PENVMB", "RCUTENV",
+        "CGRID2B", "SGRID2B", "CGRIDMB", "SGRIDMB", "SEMBFUNC", "CEMBFUNC",
+        "AMPGRIDMB", "KDEG2B", "KDEGMB", "KDEGEMB", "EMBF0", "RHOFORM",
+        "MPARAMS", "SBASIS", "SETFL", "DIMER", "EAMFAST", "RADTABLES", "CORE",
+        "MODEL",
+        "WEIGHTS",
+        "BASIS", "NMEAN", "NSTDEV", "LSCALE", "ESHIFT",
+        "POSTERIOR_SVD"]

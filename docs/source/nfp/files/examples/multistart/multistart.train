@@ -1,0 +1,69 @@
+# The nested fit of single.train, run from six starts.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: one candidate at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # Unit 2's pair-cutoff bounds start at the last blip centre (6 Å).
+        # The blips end at 7 Å: above that the cutoff changes only the Cut_Poly7
+        # taper, not which neighbours contribute to the pair term.
+        # The upper bound leaves 0.5 Å beyond the support for a gentler taper.
+        # The density cutoff spans from between the second and third bcc shells
+        # at a0 (3.32, 4.70 Å) to past the sixth (6.64 Å).
+        # The density's ETA stays at the 0.2 of ta.arch: the densities of the
+        # data then stay within the embedding support for every density cutoff
+        # in its bounds, avoiding starts whose densities exceed all embedding
+        # blips.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        OBJECTIVE
+            # Fixed L2 loss-term weights are 1/(chosen accuracy)^2, as in
+            # Unit 2.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            INIT
+                METHOD   CONFIG   # start 1: the start of single.train
+                # Five more starts make six starts of 50 in the 300 of
+                # single.train. LHS draws one in each fifth of either range,
+                # spreading the starts between the bounds, not concentrating
+                # them near CONFIG.
+                METHOD   LHS 5
+                SEED     1        # the same five points in every run
+            ENDINIT
+            # Several starts need two at least; the six use CONFIG and LHS 5.
+            N_STARTS         6
+            BUDGET_PER_START 50   # 25 per fitted value
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            # Quarter-range steps suit guesses; a near-bound start can move
+            # to keep this step rather than reduce the solver's scale.
+            STEP     0.25
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

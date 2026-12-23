@@ -1,0 +1,11 @@
+# Training configuration (--config): solid MD and compressed crystals,
+# energies and forces, a fixed LAMBDA.
+DBFILE     ../../data/ta_md_train.tadahdb
+DBFILE     ../../data/ta_strain_max20.tadahdb
+FORCE      true
+STRESS     false
+ESIGMA     2              # meV/atom
+FSIGMA     0.1            # eV/Å
+CONFIG     ta.arch
+OALGO      4
+LAMBDA     1e-6

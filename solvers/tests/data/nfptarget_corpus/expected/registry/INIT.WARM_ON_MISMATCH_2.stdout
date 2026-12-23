@@ -1,0 +1,2 @@
+[stage 2] WARM: the starting point is read from opt_seed_outside.tadah, which gives the starting value of 1 fitted value
+[stage 2] the INIT block on line 4 (WARM, CONFIG) gives 1 starting point

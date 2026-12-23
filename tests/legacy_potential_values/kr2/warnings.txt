@@ -1,0 +1,2 @@
+RCTYPE2B Cut_Poly: C^2 at RCUT2B, where the D2_ZBL pair term does not vanish; the cutoff Cut_Poly7 or Cut_PT gives C^3
+RCTYPE2B Cut_Cos: C^1 at RCUT2B, where the Gaussian pair basis functions do not vanish; the cutoff Cut_Poly7 or Cut_PT gives C^3

@@ -1,0 +1,531 @@
+# Where each documented fact lives: one row per fact, with the label of the
+# section that states it and the page that holds the label, a path under
+# docs/source. Every other text links to that label instead of restating
+# the fact. A change that moves a fact to another section or page updates
+# its row in the same change. homes.py checks the table: each fact in one
+# row, each label named for one fact, each label on its page.
+# The help of each command and key lives in the blueprints, which the
+# generated pages (the keys, the commands reference, nfp/reference) show;
+# the changes between versions live in CHANGELOG.md.
+version = 1
+
+# General information
+
+[[home]]
+fact = "What Tadah! is: the program tadah, pair_style tadah and the commands"
+label = "introduction"
+page = "intro.rst"
+
+[[home]]
+fact = "Obtaining the sources of Tadah!"
+label = "obtaining_tadah"
+page = "intro.rst"
+
+[[home]]
+fact = "Requirements of a build"
+label = "requirements"
+page = "installation.rst"
+
+[[home]]
+fact = "Building and installing tadah"
+label = "building_tadah"
+page = "installation.rst"
+
+[[home]]
+fact = "Building with Nested Fitting"
+label = "installation_nfp"
+page = "installation.rst"
+
+[[home]]
+fact = "Building nested fitting with MPI"
+label = "installation_solvers_mpi"
+page = "installation.rst"
+
+[[home]]
+fact = "The OpenMP threads of tadah, their default number and OMP_NUM_THREADS"
+label = "gofasterstripe"
+page = "installation.rst"
+
+[[home]]
+fact = "Building LAMMPS with the package ML-TADAH"
+label = "installation_lammps"
+page = "installation.rst"
+
+[[home]]
+fact = "Linking the C++ library into a program"
+label = "compiling_and_linking"
+page = "installation.rst"
+
+[[home]]
+fact = "Problems of a build and their causes"
+label = "troubleshooting"
+page = "installation.rst"
+
+[[home]]
+fact = "Terms and abbreviations, the meaning of block included"
+label = "glossary"
+page = "glossary.rst"
+
+[[home]]
+fact = "Reporting a problem and contributing"
+label = "contact"
+page = "contribute.md"
+
+[[home]]
+fact = "The terms of a trained potential and of its training data"
+label = "licence_potentials"
+page = "LICENSE.rst"
+
+# How to use Tadah!
+
+[[home]]
+fact = "Command-line options of every command"
+label = "cli_commands"
+page = "cli/cli.rst"
+
+[[home]]
+fact = "How the help of tadah is read (--help, tadah explain)"
+label = "cli_help"
+page = "cli/cli.rst"
+
+[[home]]
+fact = "The shortest training run"
+label = "training"
+page = "quickstart.rst"
+
+[[home]]
+fact = "Predicting with a potential (tadah predict)"
+label = "prediction"
+page = "quickstart.rst"
+
+[[home]]
+fact = "Units of a dataset"
+label = "units"
+page = "datasets.rst"
+
+[[home]]
+fact = "Format of a configuration file: lines, comments, continuation, blocks, included files and relative paths"
+label = "config_file"
+page = "config/config_keys.rst"
+
+[[home]]
+fact = "Keys of the training configuration outside the FITMODE block"
+label = "ConfigSection"
+page = "config/config_keys.rst"
+
+[[home]]
+fact = "Every block and key of the FITMODE block that every build reads: syntax, values, default, where it stands"
+label = "fitmode_keys"
+page = "config/fitmode_keys.rst"
+
+[[home]]
+fact = "Dataset format"
+label = "dataset"
+page = "datasets.rst"
+
+[[home]]
+fact = "Making a dataset from the output of a DFT code (tadah data convert)"
+label = "dataset_convert"
+page = "datasets.rst"
+
+[[home]]
+fact = "Running a potential in LAMMPS with pair_style tadah"
+label = "lammps_usage"
+page = "lammps.rst"
+
+[[home]]
+fact = "The tables of pair_style tadah: septic by default, cubic with table cubic"
+label = "lammps_tables"
+page = "lammps.rst"
+
+[[home]]
+fact = "Running a DIMER potential in LAMMPS: its lines and the molecules it needs"
+label = "lammps_dimer"
+page = "lammps.rst"
+
+[[home]]
+fact = "LAMMPS against tadah predict: the rotation of a cell that tadah data write writes"
+label = "lammps_compare_predict"
+page = "lammps.rst"
+
+[[home]]
+fact = "What tadah train does with a training configuration"
+label = "training_page"
+page = "training.rst"
+
+[[home]]
+fact = "The two parts of a training configuration: the architecture and the FITMODE block"
+label = "training_configuration"
+page = "training.rst"
+
+[[home]]
+fact = "The steps of a plain fit (STRATEGY SINGLE)"
+label = "training_plain_fit"
+page = "training.rst"
+
+[[home]]
+fact = "Checking a configuration before a run (tadah train --dry-run)"
+label = "training_dry_run"
+page = "training.rst"
+
+[[home]]
+fact = "Writing a training configuration with its deprecated and retired items converted (tadah upgrade --config)"
+label = "config_upgrade"
+page = "training.rst"
+
+[[home]]
+fact = "The FITMODE block: how a fit gives the parameters of a potential their values"
+label = "fitmode"
+page = "fitmode.rst"
+
+[[home]]
+fact = "Strategies and stages of a fit (STRATEGY, STAGE1, STAGE2)"
+label = "fitmode_strategy"
+page = "fitmode.rst"
+
+[[home]]
+fact = "What a stage fits and what it holds fixed (FIT, FIX)"
+label = "fitmode_fit_fix"
+page = "fitmode.rst"
+
+[[home]]
+fact = "The kinds of setting of the FITMODE block and where each stands"
+label = "fitmode_settings"
+page = "fitmode.rst"
+
+[[home]]
+fact = "The defaults of the FITMODE block and of a written OBJECTIVE or SOLVER block"
+label = "fitmode_defaults"
+page = "fitmode.rst"
+
+[[home]]
+fact = "The start report of a run of tadah train"
+label = "fitmode_start_report"
+page = "fitmode.rst"
+
+[[home]]
+fact = "The data of a fit"
+label = "fit_data"
+page = "fit_data.rst"
+
+[[home]]
+fact = "DATA blocks and their data settings"
+label = "fit_data_blocks"
+page = "fit_data.rst"
+
+[[home]]
+fact = "Training and validation data of a stage (TRAINING, VALIDATION)"
+label = "fit_data_roles"
+page = "fit_data.rst"
+
+[[home]]
+fact = "Transforms of the data at load time (LSCALE, ESHIFT, filters)"
+label = "load_transforms"
+page = "fit_data.rst"
+
+[[home]]
+fact = "What tadah train prints after its fit"
+label = "train_outputs"
+page = "training.rst"
+
+[[home]]
+fact = "The potential file: its key lines"
+label = "potential_file"
+page = "potential_file.rst"
+
+[[home]]
+fact = "The training record of a potential"
+label = "training_record"
+page = "potential_file.rst"
+
+[[home]]
+fact = "Retraining from a potential"
+label = "retrain_from_potential"
+page = "training.rst"
+
+[[home]]
+fact = "Number format of the values in pot.tadah"
+label = "pot_number_format"
+page = "potential_file.rst"
+
+[[home]]
+fact = "Writing a potential file without the format line in the current format (tadah upgrade)"
+label = "potential_upgrade"
+page = "potential_file.rst"
+
+[[home]]
+fact = "What a fit minimises: error scales, priorities, the energy, force and stress terms"
+label = "fit_objective"
+page = "fit_objective.rst"
+
+[[home]]
+fact = "Conversion of the retired weight keys"
+label = "fit_objective_conversion"
+page = "fit_objective.rst"
+
+[[home]]
+fact = "The balance table of a fit"
+label = "fit_balance"
+page = "fit_balance.rst"
+
+[[home]]
+fact = "Descriptors: the two-body and many-body descriptors and their keys"
+label = "descriptors"
+page = "descriptors.rst"
+
+[[home]]
+fact = "How to choose a descriptor"
+label = "descriptors_choosing"
+page = "descriptors.rst"
+
+[[home]]
+fact = "The C^3 rule: a potential is C^3 when each of its forms is, and the order of each descriptor"
+label = "descriptors_c3"
+page = "descriptors.rst"
+
+[[home]]
+fact = "What a fitted D2_ZBL term ensures and what it does not"
+label = "descriptors_d2_zbl"
+page = "descriptors.rst"
+
+[[home]]
+fact = "Composite descriptors"
+label = "composite_descriptors"
+page = "descriptors.rst"
+
+[[home]]
+fact = "The DM_REAM descriptor"
+label = "dm_ream"
+page = "dm_ream.rst"
+
+[[home]]
+fact = "Density forms of DM_REAM (RHOFORM)"
+label = "dm_ream_rhoform"
+page = "dm_ream.rst"
+
+[[home]]
+fact = "The DM_Embed descriptor"
+label = "dm_embed"
+page = "dm_embed.rst"
+
+[[home]]
+fact = "Component paths of the DM_Embed parameters"
+label = "dm_embed_parameters"
+page = "dm_embed.rst"
+
+[[home]]
+fact = "Cutoff functions"
+label = "cutoffs"
+page = "cutoffs.rst"
+
+[[home]]
+fact = "The smoothness order of a form at the cutoff radius, under its cutoff function"
+label = "cutoffs_order"
+page = "cutoffs.rst"
+
+[[home]]
+fact = "The cutoff of knot and blip descriptors"
+label = "cutoffs_knot_blip"
+page = "cutoffs.rst"
+
+[[home]]
+fact = "Regressors, kernels and basis functions (MODEL)"
+label = "regressors"
+page = "regressors.rst"
+
+[[home]]
+fact = "How to choose a model"
+label = "regressors_choosing"
+page = "regressors.rst"
+
+[[home]]
+fact = "Non-linear models"
+label = "nonlinear_models"
+page = "regressors.rst"
+
+[[home]]
+fact = "The bias term"
+label = "bias_term"
+page = "regressors.rst"
+
+[[home]]
+fact = "Expanding a tabulated EAM potential in basis functions (tadah expand)"
+label = "expand"
+page = "expand.rst"
+
+[[home]]
+fact = "Writing a potential of the EAM form as a setfl file (tadah export)"
+label = "export"
+page = "export.rst"
+
+[[home]]
+fact = "Published potentials"
+label = "mlips"
+page = "mlips.rst"
+
+[[home]]
+fact = "Worked examples of tadah"
+label = "cli_examples"
+page = "examples.rst"
+
+[[home]]
+fact = "The step-by-step material of the site"
+label = "tutorials"
+page = "tutorials.rst"
+
+[[home]]
+fact = "Using the C++ library in a program"
+label = "api_quickstart"
+page = "API_quickstart.rst"
+
+# Nested Fitting
+
+[[home]]
+fact = "What nested fitting is, when it pays off and its input files"
+label = "nested_fitting"
+page = "nfp/overview.rst"
+
+[[home]]
+fact = "The data each loss term reads, and a test set"
+label = "nfp_overview_loss_data"
+page = "nfp/overview.rst"
+
+[[home]]
+fact = "The shortest nested fitting run"
+label = "nfp_quickstart"
+page = "nfp/quickstart.rst"
+
+[[home]]
+fact = "The configuration of a nested fit: what STAGE2 holds"
+label = "nfp_configuration"
+page = "nfp/overview.rst"
+
+[[home]]
+fact = "How to choose the fitted values of a nested fit, their bounds and coordinates"
+label = "nfp_search_space"
+page = "nfp/search_space.rst"
+
+[[home]]
+fact = "How the SOLVER block of a nested fit organises its solver: starts, budgets, workers"
+label = "nfp_optimizer_block"
+page = "nfp/optimizer_block.rst"
+
+[[home]]
+fact = "How to choose what a nested fit scores: targets, loss terms, loss function, failed evaluations"
+label = "nfp_targets"
+page = "nfp/targets_losses.rst"
+
+[[home]]
+fact = "The loss of an evaluation, and the settings of an OBJECTIVE block that hold for every line of it"
+label = "nfp_targets_mean"
+page = "nfp/targets_losses.rst"
+
+[[home]]
+fact = "How to choose the validation data"
+label = "nfp_targets_validation"
+page = "nfp/targets_losses.rst"
+
+[[home]]
+fact = "Properties from LAMMPS in the loss"
+label = "nfp_targets_scripts"
+page = "nfp/targets_losses.rst"
+
+[[home]]
+fact = "How to choose a solver, its first step and its budget"
+label = "nfp_choosing"
+page = "nfp/choosing/index.rst"
+
+[[home]]
+fact = "How to choose the inner solver of an NLopt MLSL or AUGLAG algorithm"
+label = "nfp_choosing_inner"
+page = "nfp/choosing/index.rst"
+
+[[home]]
+fact = "Analytical derivatives of the descriptors in a nested fit"
+label = "descriptor_analytical_derivatives"
+page = "nfp/choosing/index.rst"
+
+[[home]]
+fact = "How to choose an annealing solver and its settings"
+label = "nfp_annealing"
+page = "nfp/choosing/annealing.rst"
+
+[[home]]
+fact = "How to choose ASA and its settings"
+label = "nfp_asa"
+page = "nfp/choosing/asa.rst"
+
+[[home]]
+fact = "Files written by a nested fit"
+label = "nfp_output_files"
+page = "nfp/output_files.rst"
+
+[[home]]
+fact = "How a nested fit ends"
+label = "nfp_output_end"
+page = "nfp/output_files.rst"
+
+[[home]]
+fact = "The order of the fitted values in the output files"
+label = "nfp_search_space_order"
+page = "nfp/output_files.rst"
+
+[[home]]
+fact = "Judging a finished run: its status, its best, bound flags and a test set"
+label = "nfp_output_judging"
+page = "nfp/output_files.rst"
+
+[[home]]
+fact = "The tutorial: a Ta potential step by step"
+label = "nfp_tutorial"
+page = "nfp/tutorial/index.rst"
+
+[[home]]
+fact = "The files archive of the tutorial and the examples, and the directory each run starts in"
+label = "nfp_tutorial_files"
+page = "nfp/tutorial/index.rst"
+
+[[home]]
+fact = "Provenance of the Ta DFT data"
+label = "nfp_ta_data"
+page = "nfp/tutorial/ta_data.rst"
+
+[[home]]
+fact = "Reference values of Ta"
+label = "nfp_ta_reference"
+page = "nfp/tutorial/ta_data.rst"
+
+[[home]]
+fact = "Examples of nested fitting"
+label = "nfp_examples"
+page = "nfp/examples/index.rst"
+
+[[home]]
+fact = "The blocks that the optional module adds to FITMODE, the settings of its OBJECTIVE block, and the names that FITMODE retires"
+label = "nfp_ref_target_keys"
+page = "nfp/reference/target_keys.rst"
+
+[[home]]
+fact = "Every key of a SOLVER block of an iterative algorithm"
+label = "nfp_ref_optimizer_keys"
+page = "nfp/reference/optimizer_keys.rst"
+
+[[home]]
+fact = "Options of PC_LAMMPS, PC_FAILPROBE and PC_OBSERVABLE, and what a LAMMPS script provides"
+label = "nfp_ref_pc_options"
+page = "nfp/reference/pc_options.rst"
+
+[[home]]
+fact = "The iterative algorithms and what each reads"
+label = "nfp_ref_optimisers"
+page = "nfp/reference/optimisers.rst"
+
+[[home]]
+fact = "PARAM keys of the annealing solvers"
+label = "nfp_ref_anneal_params"
+page = "nfp/reference/anneal_params.rst"
+
+[[home]]
+fact = "PARAM keys of ASA"
+label = "nfp_ref_asa_params"
+page = "nfp/reference/asa_params.rst"

@@ -1,0 +1,59 @@
+# The nested fit of Unit 2 by simulated annealing, which also accepts moves
+# that raise the loss and can leave a basin that a local solver stays in.
+CONFIG     ../unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: ANNEAL tries one move at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds and losses of Unit 2.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        OBJECTIVE
+            # Fixed accuracies set the L2 loss-term weights, as in Unit 2.
+            PC_ERMSE   0 0.25         # 1/(2 meV/atom)^2
+            PC_FRMSE   0 100          # 1/(0.1 eV/Å)^2
+            PC_SRMSE_GPA 0 4          # 1/(0.5 GPa)^2
+        ENDOBJECTIVE
+        SOLVER
+            LIB      TADAH
+            ALGO     ANNEAL
+            # The start and 20 probes leave 279 annealing moves.
+            MAXEVAL  300
+            SEED     1            # the moves and their acceptance are random
+            # Gaussian proposal scales are a tenth of each range (0.15 Å in
+            # RCUT2B, 0.3 Å in the density cutoff, a factor 1.35 in its ETA):
+            # small enough to stay near a good point, large enough to leave a
+            # basin while the temperature is high.
+            PARAM    STEP_FRAC 0.1
+            # No T_INIT: the start temperature is measured from the rise of such
+            # moves. The temperature is in loss units; the cooling schedule ends
+            # at 0.01, as rises below 0.07 % of the loss of Unit 2 are not worth
+            # resolving.
+            PARAM    T_MIN 0.01
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

@@ -1,0 +1,20 @@
+# The fit of Unit 2's starting descriptor without the pins of config.train.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    DATA
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    STAGE1
+        # The fit of Unit 2.
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+ENDFITMODE

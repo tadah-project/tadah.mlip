@@ -1,0 +1,4 @@
+D2_Blip (TYPE2B): C^2 at its knots; D2_Blip5 with SGRID2B x1.5 is C^4
+RCTYPE2B Cut_Cos: C^1 at RCUT2B, which 2 pair basis functions reach past; functions that end inside RCUT2B, or the cutoff Cut_Poly7 or Cut_PT, give C^3
+DM_Blip (TYPEMB): C^2 at its knots; DM_EAD, with Gaussian densities, is C^inf
+RCTYPEMB Cut_Cos: C^1 at RCUTMB, which 1 density function reaches past; functions that end inside RCUTMB, or the cutoff Cut_Poly7 or Cut_PT, give C^3

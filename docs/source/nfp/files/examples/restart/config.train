@@ -1,0 +1,66 @@
+# A local solver that starts again from other points after 20 solver
+# calls without a lower best (the RESTART block). single.train runs the
+# same nested fit without it.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: one candidate at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds and the loss of Tutorial Unit 2.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        OBJECTIVE
+            # Fixed L2 loss-term weights are 1/(chosen accuracy)^2.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            # LN_BOBYQA still finds a new best at the last of the 75 calls of
+            # Unit 2; LN_SBPLX stagnates, so its window fills.
+            ALGO     LN_SBPLX
+            # The first start stagnates well within 200 calls; reaching
+            # MAXEVAL would end the run without a restart.
+            MAXEVAL  200
+            STEP     0.25         # a guessed start, as in Unit 2
+            RESTART
+                # A 12-call window ends the first start at its first pause,
+                # 12 calls after its best (eval 13), far above the loss that
+                # single.train reaches later. A restart must beat the run's
+                # best within it.
+                AFTER_STAGNATION 12
+                # Three unsuccessful restarts cost at most 36 further calls;
+                # at most 4 x 200 if they improve (MAXEVAL bounds each start).
+                MAX      3
+                METHOD   SOBOL 1  # one start per restart, between the bounds
+                # Point 0 is the lower corner; restart r draws point r+1.
+                SEED     0
+            ENDRESTART
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

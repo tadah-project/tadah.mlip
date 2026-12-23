@@ -1,0 +1,36 @@
+# The three files of today that each nested fit of the Nested Fitting pages
+# was written from (check_write_nested.py describes the fields):
+#   <directory> | <-c of the page's tadah train command> |
+#   <training configuration> | <validation configuration, or -> | <target file>
+# The directories hold these files where the pages held them, relative to
+# docs/source/nfp/files; the files are named as the commands named them in
+# that directory. The pages changed their functional forms after their
+# configurations were written: the files whose names begin with c3 give the
+# configurations they ship, and the other files stay the files of the tests
+# that compare a configuration with the three files of today.
+tutorial/unit1 | config.train | c3.train | config.val | c3.hpo
+tutorial/unit2 | config.train | c3.train | config.val | c3.hpo
+tutorial/unit3 | config.train | c3.train | config.val | c3.hpo
+tutorial/unit4 | config.train | c3.train | ../unit3/config.val | c3.hpo
+tutorial/unit5 | random.train | ../unit2/c3.train | ../unit2/config.val | c3_random.hpo
+tutorial/unit5 | config.train | ../unit2/c3.train | ../unit2/config.val | c3.hpo
+tutorial/unit6 | anneal.train | ../unit2/c3.train | ../unit2/config.val | c3_anneal.hpo
+tutorial/unit6 | anneal_pt_calibrate.train | ../unit2/c3.train | ../unit2/config.val | c3_anneal_pt_calibrate.hpo
+tutorial/unit6 | anneal_pt.train | ../unit2/c3.train | ../unit2/config.val | c3_anneal_pt.hpo
+tutorial/unit7 | ../unit2/config.train | ../unit2/c3.train | ../unit2/config.val | ../unit2/c3.hpo
+tutorial/unit7 | config.train | c3.train | config.val | c3.hpo
+examples/anneal_pt_full | calibrate.train | ../../tutorial/unit3/c3.train | ../../tutorial/unit3/config.val | c3_calibrate.hpo
+examples/anneal_pt_full | config.train | ../../tutorial/unit3/c3.train | ../../tutorial/unit3/config.val | c3.hpo
+examples/asa | config.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3.hpo
+examples/asa | threads.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3_threads.hpo
+examples/failure_grading | config.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3.hpo
+examples/gfs_descriptor | seed2.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3_seed2.hpo
+examples/gfs_descriptor | config.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3.hpo
+examples/multistart | single.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3_single.hpo
+examples/multistart | multistart.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3_multistart.hpo
+examples/pinned_coefficients | config.train | c3.train | config.val | c3.hpo
+examples/gradient_observable | config.train | c3.train | ../../tutorial/unit2/config.val | c3.hpo
+examples/restart | single.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3_single.hpo
+examples/restart | config.train | ../../tutorial/unit2/c3.train | ../../tutorial/unit2/config.val | c3.hpo
+examples/warm_start | unit2.train | c3.train | ../../tutorial/unit2/config.val | ../../tutorial/unit2/c3.hpo
+examples/warm_start | config.train | c3.train | ../../tutorial/unit2/config.val | c3.hpo

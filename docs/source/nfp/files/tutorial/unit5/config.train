@@ -1,0 +1,69 @@
+# Unit 2's three fitted values over their wider bounds, a global solver
+# and then local solvers.
+CONFIG     ../unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1              # one worker: one candidate at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds come from the pair blips and the neighbour shells, not
+        # from a starting point.
+        # The pair cutoff from the centre of the outermost pair blip (6.0 Å) to
+        # 8.0 Å. The blips end at 7.0 Å: above that a larger cutoff adds no
+        # neighbour to the pair term, it only flattens the Cut_Poly7 taper over
+        # the blips. The upper bound leaves 1 Å beyond the support for a
+        # gentler taper.
+        FIT        RCUT2B (1) 6.0 8.0
+        # The density cutoff from the second neighbours at a0 (3.32 Å), where
+        # the density counts the first neighbours only, to past the eighth.
+        FIT        ta.density.cutoff.radius (1) 3.3 8.0
+        # At the second neighbours exp(-ETA r^2) is 97 % (0.01) to 6 %
+        # (1.0) of its value at the first.
+        FIT        ta.density.eta (1) 0.01 1.0 LOG
+        OBJECTIVE
+            # Fixed L2 loss-term weights are 1/(chosen accuracy)^2, as in
+            # Unit 2.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            # Three local refinements: the best point of the exploration may lie
+            # in a shallower valley than the second or the third.
+            TOPK     3
+            # The exploration needs no starting point and draws no random
+            # numbers, so the run repeats without SEED.
+            EXPLORE
+                LIB      NLOPT
+                ALGO     GN_DIRECT_L
+                MAXEVAL  90       # 30 per fitted value
+            ENDEXPLORE
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            MAXEVAL  90           # 30 per local refinement, 10 per parameter
+            STEP     0.05         # each start is a good point: short steps
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

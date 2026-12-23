@@ -1,0 +1,11 @@
+# Training configuration (--config): bcc Ta, energies only, pair term.
+DBFILE     ../../data/ta_eos_train.tadahdb  # 40 cells, a from 2.70 to 3.48 A
+
+INIT2B     true
+TYPE2B     D2_Blip5 17 17 Ta Ta
+RCTYPE2B   Cut_PT         # smooth to every order at RCUT2B
+RCUT2B     5.3            # the first value tried; c3.hpo searches 4.5-7.0
+CGRID2B    LIN 17 2.0 4.5 # from below the shortest bond, 0.16 A apart
+SGRID2B    LIN 17 1.5 1.5 # 4 A wide (6/eta); the last blip ends at 6.5 A
+
+MODEL      M_BLR BF_Linear

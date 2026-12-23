@@ -1,0 +1,52 @@
+# A short parallel-tempering run whose journal (train.log) reports the
+# hottest temperature the production run fixes.
+# The short budget exposes both temperature passes and their cost;
+# stage2_step_scales.tsv records the steps needed for the production choice.
+CONFIG     ../unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    2          # two workers; 1 or 4 give the same result
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds and losses of Unit 2.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        OBJECTIVE
+            # Fixed accuracies set the L2 loss-term weights, as in Unit 2.
+            PC_ERMSE   0 0.25         # 1/(2 meV/atom)^2
+            PC_FRMSE   0 100          # 1/(0.1 eV/Å)^2
+            PC_SRMSE_GPA 0 4          # 1/(0.5 GPa)^2
+        ENDOBJECTIVE
+        SOLVER
+            LIB      TADAH
+            ALGO     ANNEAL_PT
+            # Most of the budget measures the temperatures and the steps.
+            MAXEVAL  100
+            SEED     1
+            PARAM    REPLICAS 4   # the ladder of the production run
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

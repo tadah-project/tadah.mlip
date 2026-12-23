@@ -1,0 +1,34 @@
+DBFILE     db.train                 # bcc Ta MD snapshots at one volume
+STRESS     true                     # fit stresses too: they set a0
+
+INIT2B     true
+TYPE2B     D2_Blip5 20 20 Ta Ta     # quintic blips: smooth to the 4th derivative
+RCUT2B     5.3                      # between the 3rd and 4th bcc shells
+RCTYPE2B   Cut_Dummy                # no taper: every blip ends by 5.3 A
+SGRID2B    LIN 20 6 6               # each blip 1 A wide (6/eta)
+CGRID2B    LIN 20 2.0 4.8           # from below the shortest bond; the last ends at 5.3 A
+
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    FORM NONNEG
+    CENTRES 6.0                     # a broad Gaussian: the density of a
+    ETA 0.05                        # pair follows the cutoff function
+    AMPLITUDES 1.0
+    CUTOFF
+      TYPE Cut_Poly7                # smooth to the 3rd derivative at 5.3 A
+      RADIUS 5.3
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    BASIS Blip5
+    CENTRES 0.5 0.75 1 1.25 1.5     # around the density of the data, 1
+    ETA 3 3 3 3 3                   # each blip 2 wide in rho (6/eta)
+    REFERENCE ZERO                  # F(0) = 0: the energies of the data are cohesive
+  ENDEMBEDDING
+ENDDESCRIPTOR
+WATOM      0.327547                 # rho = 1 in bcc Ta at 3.322 A, the lattice constant of the data
+
+MODEL      M_KRR Kern_Linear        # the energy is linear in the descriptors
+LAMBDA     1e-7                     # a small ridge: the fit follows the data

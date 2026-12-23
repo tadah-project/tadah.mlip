@@ -1,0 +1,44 @@
+# The potential of Unit 3 with a finer pair grid and a fixed core, started
+# at the values of Unit 2's nested fit.
+
+# The pair term: 25 blips 3/16 Å apart from 1.5 Å, each 1.5 Å wide, in place
+# of Unit 3's 17 blips 0.25 Å apart from 2.0 Å, each 2 Å wide. Narrower
+# blips let the pair function bend differently at the first two bcc shells
+# (2.88 and 3.32 Å at a0): the first adds to C44, the second to C11 but not
+# to C44. Every blip ends by 6.75 Å.
+INIT2B     true
+TYPE2B     D2_Blip5 25 25 Ta Ta
+RCTYPE2B   Cut_Poly7
+RCUT2B     6.6713440355092386 # Unit 2's best; fitted in 6.0-8.0
+CGRID2B    LIN 25 1.5 6.0
+SGRID2B    LIN 25 4.0 4.0
+
+# The many-body term of Units 2 and 3.
+DESCRIPTOR ta DM_Embed
+  PAIRS Ta Ta
+  DENSITY
+    BASIS Gaussian
+    FORM NONNEG
+    CENTRES 0.0
+    ETA 0.13940917389476792 # Unit 2's best; centre of the AUTO bounds
+    AMPLITUDES 1.0
+    CUTOFF
+      TYPE Cut_Poly7
+      RADIUS 4.284194593988174 # Unit 2's best; fitted in 3.35-7.0
+    ENDCUTOFF
+  ENDDENSITY
+  EMBEDDING
+    BASIS Blip5
+    CENTRES 0 1 2 3 4 5 6 7 8 9 10
+    ETA 1 1 1 1 1 1 1 1 1 1 1
+    REFERENCE ZERO
+  ENDEMBEDDING
+ENDDESCRIPTOR
+WATOM      3.0
+
+# The fixed core: the screened nuclear repulsion of two Ta atoms, whole
+# below 1.2 Å and switched off by 2.1 Å, inside the closest pair of the
+# training MD and vacancy cells (2.13 Å). The fit leaves it as it is.
+CORE       ZBL Ta Ta 1.2 2.1
+
+MODEL      M_BLR BF_Linear

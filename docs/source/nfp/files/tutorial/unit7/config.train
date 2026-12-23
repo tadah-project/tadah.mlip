@@ -1,0 +1,69 @@
+# The model, bounds, solver and budget of Unit 2, with the hot,
+# liquid and 400 GPa snapshots added, priorities and validation loss terms.
+CONFIG     ../unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: the solver runs one candidate at a time
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+        DBFILE ../../data/ta_md_ext_train.tadahdb  # 112 snapshots
+        # The solid MD and the compressed crystals of Unit 2 have priority.
+        # Chosen accuracies for the added snapshots are ten times larger:
+        # 20 meV/atom, 1 eV/Å and 5 GPa. Their priority of 0.01 gives each
+        # squared residual the same factor as a tenfold error scale. The fit
+        # sums observations; this does not equalise the datasets' totals.
+        WDBFILE 1 1 0.01
+    ENDDATA
+    DATA
+        ID     val
+        # The solid snapshots of Unit 2 (dataset 1 of the loss lines) and the
+        # added ones (dataset 2). Separate snapshots from the same MD runs
+        # measure interpolation within those runs.
+        DBFILE ../../data/ta_md_val.tadahdb
+        DBFILE ../../data/ta_md_ext_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        # The fit of Unit 2.
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        # The bounds of Unit 2 include the seventh bcc shell at 400 GPa
+        # (5.88 Å, a = 2.70 Å), even at the smallest pair cutoff.
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        FIT        ta.density.eta (1) 0.05 1.0 LOG
+        OBJECTIVE
+            LOSS       L2
+            # Fixed loss-term weights are 1/(chosen accuracy)^2: solid (1),
+            # then hot, liquid and 400 GPa (2), with ten times larger chosen
+            # accuracies. Each metric averages the two dataset losses, not
+            # their RMSEs.
+            PC_ERMSE   (1) 0 0.25     # 2 meV/atom
+            PC_ERMSE   (2) 0 0.0025   # 20 meV/atom
+            PC_FRMSE   (1) 0 100      # 0.1 eV/Å
+            PC_FRMSE   (2) 0 1        # 1 eV/Å
+            PC_SRMSE_GPA (1) 0 4      # 0.5 GPa
+            PC_SRMSE_GPA (2) 0 0.04   # 5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            MAXEVAL  75           # 25 per fitted value, as in Unit 2
+            # The same guessed start as Unit 2 allows a quarter-range first
+            # step.
+            STEP     0.25
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

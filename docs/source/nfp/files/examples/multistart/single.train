@@ -1,0 +1,48 @@
+# One local solver from the values of ta.arch, with the budget that
+# multistart.train shares among six starts. Bounds and loss-term
+# weights as in multistart.train.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1          # one worker: the solver runs one candidate at a time
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        FIT        RCUT2B (1) 6.0 7.5
+        FIT        ta.density.cutoff.radius (1) 4.0 7.0
+        OBJECTIVE
+            # Fixed L2 loss-term weights are 1/(chosen accuracy)^2, as in
+            # Unit 2.
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      NLOPT
+            ALGO     LN_BOBYQA
+            MAXEVAL  300          # six starts of 50 evaluations
+            STEP     0.25         # a guessed start, as in Unit 2
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

@@ -1,0 +1,33 @@
+POTENTIAL_FORMAT 1
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/valid_config5 -o valid_config5
+# The FITMODE block is reconstructed from the lines of old/valid_config5; no run resolved it.
+# FITMODE
+#     NUMERIC      10
+#     STAGE1
+#         OBJECTIVE
+#             ALPHA      1.0
+#             BETA      1.0
+#             ESIGMA       1
+#             FSIGMA       1
+#             LAMBDA      0
+#             SSIGMA       160.2
+#         ENDOBJECTIVE
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Al
+BIAS              true
+CGRID2B           LIN   4   1   5.29999999999999982
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_BLR   BF_Linear
+NMEAN             1   194.023901200000012   198.413197999999994   167.865118800000005   8.24270455599999963
+NORM              true
+NSTDEV            0   2.79425471000000014   2.91450822799999987   1.43784522999999997   0.322520225900000013
+RCTYPE2B          Cut_Cos
+RCUT2B            5.29999999999999982
+SGRID2B           GEOM   4   0.100000000000000006   1
+TYPE2B            D2_Blip   4   4   Al   Ta
+WEIGHTS           -4.41574155099999999   0.421895351099999982   -0.375077128799999993   -0.063288121710000006   -0.0523001126400000002

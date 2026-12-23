@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+cmake_minimum_required(VERSION 3.20)
+project(Tadah.MLIP LANGUAGES CXX)
+
+# 0. Guard against in-source builds
+if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_BINARY_DIR})
+  message(FATAL_ERROR
+    "In-source builds are not allowed.\n"
+    "The build directory must differ from the source directory (for example: cmake -S . -B build).")
+endif()
+
+# 1. Global settings
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# 2. Bring in the shared compile/link options
+include(FetchContent)
+# >>> build support (the same block in every build file of the repository
+#     but for the path and the name)
+# The build support is the directory cmake at the root of this repository;
+# the file read here adds it to the build (tadah::compile_options, the
+# tadah_* functions).
+get_filename_component(_tadah_here "${CMAKE_CURRENT_LIST_DIR}" REALPATH)
+if(NOT EXISTS "${_tadah_here}/../cmake/TadahRepository.cmake")
+  message(FATAL_ERROR
+    "The module MLIP is built from inside the Tadah! repository, which holds "
+    "its build support in '${_tadah_here}/../cmake': TadahRepository.cmake is "
+    "not there. A copy of this directory alone cannot be built.")
+endif()
+include("${_tadah_here}/../cmake/TadahRepository.cmake")
+unset(_tadah_here)
+# <<< build support
+
+# Declare the BUILD_TESTING switch (default OFF) before any sub-module
+# is added, so a parent project's value propagates down. See
+# cmake/TadahTesting.cmake.
+tadah_declare_testing()
+
+option(TADAH_ENABLE_ASAN "Enable AddressSanitizer (-fsanitize=address -fno-omit-frame-pointer)" OFF)
+
+# 3. The module this one builds on: the directory of its name in this
+# repository.
+tadah_add_module(Tadah.MODELS models)
+
+# Single-source-of-truth version (from CORE's blueprint TOML). Read after
+# the Tadah modules this one builds on are added, so that CORE's blueprint
+# is found; then re-state project().
+tadah_read_version_from_blueprint(TADAH_VERSION)
+project(Tadah.MLIP VERSION ${TADAH_VERSION} LANGUAGES CXX)
+message(STATUS "Tadah.MLIP version: ${TADAH_VERSION_FULL}")
+
+# 4. External dependencies
+# ---- Tiny Boost ---------------------------------------------------------
+file(GLOB BOOST_SRC CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/external/boost/libs/iostreams/src/*.cpp)
+
+add_library(boost_iostream STATIC ${BOOST_SRC})
+# In a shared build libtadah.mlip takes these objects. Test:
+# tadah_lammps_library_shared.
+if(BUILD_SHARED_LIBS)
+  set_target_properties(boost_iostream PROPERTIES POSITION_INDEPENDENT_CODE ON)
+endif()
+
+# Public headers: boost/**              (needed by users)
+# Private  headers: libs/iostreams/src  (only needed while building)
+target_include_directories(boost_iostream
+  PUBLIC
+      # while building this project
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/boost/include>
+      # after "make install"
+      $<INSTALL_INTERFACE:include>
+  PRIVATE
+      $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external/boost/libs/iostreams/src>
+)
+
+file(GLOB MLIP_SRC CONFIGURE_DEPENDS "src/*.cpp")
+add_library(tadah.mlip ${MLIP_SRC})
+target_include_directories(tadah.mlip
+  PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/external>
+)
+target_link_libraries(tadah.mlip
+  PUBLIC
+    tadah::compile_options    # get warnings/asan/-pg flags
+    tadah.models
+    boost_iostream
+  )
+
+if(TADAH_ENABLE_ASAN)
+  target_compile_options(tadah.mlip PUBLIC -fsanitize=address -fno-omit-frame-pointer -g)
+  target_link_libraries(tadah.mlip PUBLIC -fsanitize=address)
+endif()
+
+# Hack to skip the Gemmi cpptest
+# 1) Temporarily store the original add_test() so we can call it.
+#    We name it "_original_add_test" internally.
+#
+#    NOTE: We must first verify that add_test is indeed available
+#    as a command to avoid scope issues.
+if(COMMAND add_test)
+  cmake_policy(PUSH)
+
+  # Create an internal function that calls the real add_test().
+  # By default, "add_test" is a built-in command in CMake. We are
+  # giving it a new name here: _original_add_test.
+  function(_original_add_test)
+    # Call the built-in add_test with all arguments passed in
+    _add_test(${ARGV})
+  endfunction()
+
+  # 2) Now we redefine add_test() so that it checks if the name is "cpptest".
+  #    If so, we skip registering the test. Otherwise, we hand off to original_add_test.
+  function(add_test)
+    # Common usage is: add_test(NAME <testname> COMMAND <exe> ...)
+    # So ARGV0 is "NAME", ARGV1 is the actual test name, etc.
+    if(NOT "${ARGV0}" STREQUAL "NAME" OR NOT "${ARGV1}" STREQUAL "cpptest")
+      # If it’s not "cpptest," just call the original
+      _original_add_test(${ARGV})
+    else()
+      message(STATUS "Skipping unwanted Gemmi cpptest.")
+    endif()
+  endfunction()
+
+  cmake_policy(POP)
+endif()
+
+###
+# Now fetch or add Gemmi in the usual way. Gemmi and nlohmann/json are each
+# the archive of the release that cmake/TadahSources.cmake names, checked
+# against its SHA256 checksum before it is unpacked, or the source tree of
+# TADAH_SOURCES_DIR; FETCHCONTENT_SOURCE_DIR_<NAME> names a source tree to
+# use in its place (tadah_declare_source()).
+###
+message(STATUS "Fetching Gemmi...")
+tadah_declare_source(gemmi)
+tadah_make_available(gemmi)
+
+target_link_libraries(tadah.mlip PRIVATE gemmi::headers)
+
+message(STATUS "Fetching nlohmann/json...")
+tadah_declare_source(json)
+tadah_make_available(json)
+target_link_libraries(tadah.mlip PRIVATE $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>)
+
+if (NOT TADAH_BUILD_DOCS_ONLY)
+  find_package(CURL QUIET)   # Use QUIET to avoid CMake’s default error
+
+  if(NOT CURL_FOUND)
+    message(FATAL_ERROR
+      "\nCould not find libcurl. The build needs its development files.\n"
+      "On Ubuntu/Debian-based systems they are installed with:\n"
+      "  sudo apt-get install libcurl4-openssl-dev\n"
+      "On Fedora/Red Hat they are installed with:\n"
+      "  sudo dnf install libcurl-devel\n"
+      "CURL_INCLUDE_DIR and CURL_LIBRARY can also be set by hand.\n"
+    )
+  endif()
+
+  target_link_libraries(tadah.mlip PRIVATE CURL::libcurl)
+endif()
+
+if(TADAH_ENABLE_OPENMP)
+  find_package(OpenMP REQUIRED)
+  target_link_libraries(tadah.mlip PUBLIC OpenMP::OpenMP_CXX)
+endif()
+
+tadah_add_tests()
+if(BUILD_TESTING)
+  add_subdirectory(bench)
+endif()
+
+# Installation rules: the library and its headers, none of which includes
+# a header of Boost (the sources of tadah.mlip use its string algorithms).
+# Test: tadah_install_contents.
+install(TARGETS tadah.mlip
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib)
+
+install(DIRECTORY include/ DESTINATION include)

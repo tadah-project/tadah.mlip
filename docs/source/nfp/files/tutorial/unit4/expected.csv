@@ -1,0 +1,27 @@
+Quantity,Value
+Best loss,10.893
+Start loss,12.801
+Best RCUT2B (Å),6.000
+Best TA.DENSITY.CUTOFF.RADIUS (Å),4.151
+Best TA.DENSITY.ETA (Å^-2),0.08964
+Start ERMSE (meV/atom),31.49
+Best ERMSE (meV/atom),29.57
+Start FRMSE (eV/Å),0.2971
+Best FRMSE (eV/Å),0.2952
+Start SRMSE_GPA (GPa),2.215
+Best SRMSE_GPA (GPa),1.945
+Start Ecoh (eV/atom),8.114
+Best Ecoh (eV/atom),8.114
+Start a0 (Å),3.320
+Best a0 (Å),3.320
+Start Evf (eV),2.794
+Best Evf (eV),2.752
+Start C11 (GPa),262.6
+Best C11 (GPa),262.3
+Start C12 (GPa),161.2
+Best C12 (GPa),162.0
+Start C44 (GPa),76.26
+Best C44 (GPa),75.63
+Energy RMSE ta_md_test (meV/atom),18.03
+Force RMSE ta_md_test (eV/Å),0.4016
+Stress RMSE ta_md_test (GPa),0.9871

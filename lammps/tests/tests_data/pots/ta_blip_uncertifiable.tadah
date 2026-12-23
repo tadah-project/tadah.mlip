@@ -1,0 +1,30 @@
+POTENTIAL_FORMAT 1
+# Pathological pure-2B fixture: one D2_Blip bump 0.002 wide (eta = 2000)
+# centred inside the top table segment below RCUT2B. Its third derivative
+# jumps by 9*eta^3 there, so no cubic Hermite table on the 8192-node grid
+# meets the collapse tolerance in the top segment.
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_blip_uncertifiable.tadah -o ta_blip_uncertifiable.tadah
+# The FITMODE block is reconstructed from the lines of old/ta_blip_uncertifiable.tadah; no run resolved it.
+# FITMODE
+#     STAGE1
+#         OBJECTIVE
+#             LAMBDA            0
+#         ENDOBJECTIVE
+#     ENDSTAGE1
+# ENDFITMODE
+# --- end of training record ---
+ATOM              Ta
+BIAS              false
+CGRID2B           6.49960000000000004
+DIMER             false   0   false
+INIT2B            true
+INITMB            false
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCUT2B            6.5
+SGRID2B           2000
+TYPE2B            D2_Blip   1   1   Ta   Ta
+WATOM             1
+WEIGHTS           1

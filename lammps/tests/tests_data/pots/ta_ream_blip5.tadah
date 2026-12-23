@@ -1,0 +1,37 @@
+POTENTIAL_FORMAT 1
+# Synthetic single-species DM_REAM fixture (Blip5, basis code 3) for the EAM
+# collapse tests: 4 pair bumps + 3 density bumps + 5 embedding bumps, four of
+# which cover rho = 0 (|SEMBFUNC*CEMBFUNC| < 3), so the embedding reference
+# EMBF0 matters (EMBF0 ZERO, the default). RHOFORM SIGNED
+# (every density amplitude is > 0, so the MONOTONE test reuses the file with
+# RHOFORM MONOTONE).
+# --- training record (no key is read from it) ---
+# tadah upgrade -p old/ta_ream_blip5.tadah -o ta_ream_blip5.tadah
+# Not known: the reference of the embedding function of the fit of old/ta_ream_blip5.tadah, a DM_REAM potential without EMBF0: ta_ream_blip5.tadah has EMBF0 ZERO, as a load of old/ta_ream_blip5.tadah takes it; for a fit in the raw basis the line EMBF0 FREE in its place gives the results of the fit
+# The FITMODE block is reconstructed from the lines of old/ta_ream_blip5.tadah; no run resolved it.
+# FITMODE
+# ENDFITMODE
+# --- end of training record ---
+AMPGRIDMB         0.5   0.299999999999999989   0.100000000000000006
+ATOM              Ta
+BIAS              false
+CEMBFUNC          -0.200000000000000011   0.299999999999999989   0.800000000000000044   1.30000000000000004   1.80000000000000004
+CGRID2B           2.5   3.20000000000000018   3.89999999999999991   4.5
+CGRIDMB           2.79999999999999982   3.60000000000000009   4.40000000000000036
+EMBF0             ZERO
+INIT2B            true
+INITMB            true
+MODEL             M_BLR   BF_Linear
+NORM              false
+RCTYPE2B          Cut_Dummy
+RCTYPEMB          Cut_Dummy
+RCUT2B            5.5
+RCUTMB            5.5
+RHOFORM           SIGNED
+SEMBFUNC          2   2   2   2   2
+SGRID2B           3   3   3   3
+SGRIDMB           3   3   3
+TYPE2B            D2_Blip5   4   4   Ta   Ta
+TYPEMB            DM_REAM   3   3   3   3   5   5   0   0   Ta   Ta
+WATOM             1
+WEIGHTS           0.800000000000000044   -0.299999999999999989   0.100000000000000006   -0.0500000000000000028   -2   1.5   -0.699999999999999956   0.400000000000000022   0.200000000000000011

@@ -1,0 +1,4 @@
+DBFILE tdata.db
+FORCE true
+STRESS true
+NUMERIC 5

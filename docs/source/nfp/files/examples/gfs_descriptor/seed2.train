@@ -1,0 +1,48 @@
+# The nested fit of config.train from other start points. Only SEED differs.
+CONFIG     ../../tutorial/unit2/ta.arch
+
+FITMODE
+    STRATEGY   NFP
+    WORKERS    1
+    # The data and the fit of Unit 2.
+    DATA
+        ID     train
+        DBFILE ../../data/ta_md_train.tadahdb
+        DBFILE ../../data/ta_strain_max20.tadahdb
+    ENDDATA
+    DATA
+        ID     val
+        DBFILE ../../data/ta_md_val.tadahdb
+    ENDDATA
+    STAGE1
+        TRAINING   train
+        FIT        LAMBDA
+        OBJECTIVE
+            FORCE      true
+            STRESS     true
+            ESIGMA     2              # meV/atom
+            FSIGMA     0.1            # eV/Å
+            SSIGMA     0.5            # GPa
+        ENDOBJECTIVE
+    ENDSTAGE1
+    STAGE2
+        VALIDATION val
+        FIT        RCUT2B (1) 6.0 8.0
+        FIT        ta.density.cutoff.radius (1) 3.3 8.0
+        FIT        ta.density.eta (1) 0.01 1.0 LOG
+        OBJECTIVE
+            PC_ERMSE   0 0.25         # 2 meV/atom
+            PC_FRMSE   0 100          # 0.1 eV/Å
+            PC_SRMSE_GPA 0 4          # 0.5 GPa
+        ENDOBJECTIVE
+        SOLVER
+            LIB      DLIB
+            ALGO     GFS
+            MAXEVAL  180
+            INIT
+                METHOD   SOBOL 8
+                SEED     2        # points 24-31; no point shared with SEED 1
+            ENDINIT
+        ENDSOLVER
+    ENDSTAGE2
+ENDFITMODE

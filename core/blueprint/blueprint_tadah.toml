@@ -1,0 +1,3757 @@
+###############################################################################
+# Blueprint for ALLOWED_KEYS, INTERNAL_KEYS, and TASKS
+###############################################################################
+# ALLOWED_KEYS is a blueprint for the keys that can be used in the configuration file.
+# The description of of ALLOWED_KEYS should be generic and not tied to any specific task.
+# The tasks can inherit from ALLOWED_KEYS and add/override with own specific details.
+# Each key has a set of properties that define its expected type, format, and constraints.
+# The blueprint is used to validate the configuration file and to generate help messages.
+# The blueprint is also used to generate the CLI and documentation.
+
+# Fields:
+# - value_type: Ordered list of expected types (one-to-one corresponding to value_format).
+# - value_format: Human readable list showing expected tokens; a trailing "..." means the last <token> may repeat.
+# - value_N: Maximum allowed tokens.
+# - description: Short explanation. (used by cli for a brief description)
+# - examples: Array of example values of the key: what follows the key on a
+#   configuration line, never the key itself (an example of several lines is
+#   one value per line, each a line of the key, as in a D2_mJoin). The
+#   parser's refusal of a value and the configuration-keys page show each line
+#   as "<KEY>   <value>"; the CLI pages show the values. A key written as a
+#   block (INIT ... ENDINIT) has none (`examples = []`): its layout goes in its
+#   description.
+# - default_value: Default value (optional).
+# - deprecated: The status of a deprecated key or option (optional), a table:
+#     reason      = why it is deprecated (required);
+#     replacement = what takes its place (optional);
+#     removed_in  = the release that drops it (optional);
+#     ignored     = true for a key without effect (optional, keys alone);
+#     rename      = true when the replacement is one key, value or name that
+#                   takes the place of the item with the same values
+#                   (optional; not with ignored): tadah upgrade --config
+#                   writes it in place of the item.
+#   A deprecated item is accepted and keeps its effect. Each read of a
+#   configuration, a potential or a command line that uses deprecated items
+#   gives one warning that lists them, each with where it is, its
+#   replacement and the release that drops it (pair_style tadah: a LAMMPS
+#   warning on rank 0 at each pair_coeff); tadah info deprecated lists them
+#   all and tadah explain gives the status of one. A key marked ignored is
+#   checked and not stored, and every fit refuses a configuration that has
+#   it. A deprecated key must not have examples (`examples = []` overrides
+#   those of an inherited TYPES table); one marked ignored must not have a
+#   default_value or a CLI flag.
+# - deprecated_values: The deprecated values of a key (optional), a table of
+#   values, each a table of reason, replacement, removed_in and rename as
+#   above (a renamed value is replaced by another value of the key):
+#     [ALLOWED_KEYS.KEY.deprecated_values.OLD]
+#     reason = "..."
+#     replacement = "NEW"
+#   A value is matched without regard to case and is one of allowed_values.
+#   A deprecated registered name (a descriptor, cutoff function, model, basis
+#   function or kernel) is an entry of [DEPRECATED_NAMES], below.
+# - names: true for a key whose STRING values are names (element symbols,
+#   descriptor, cutoff and model names), which hold no comma and no '+'
+#   (optional). A value that holds a comma, or a '+' joined to the character
+#   before it (not an exponent's sign), is refused as a separator typo,
+#   naming the line, the key and the separator (ATOM Ta,Nb: write ATOM Ta Nb).
+#   The STRING values of the other keys keep them (a path such as
+#   DBFILE a,b.tadah, an option string such as --set 'CGRID2B(3)=2.1,2.4').
+
+# Some ALLOWED_KEYS keys can be set via CLI flags or options. These keys have additional fields:
+# CLI-specific fields:
+# - cli_long_flag: Long option name.
+# - cli_short_flag: Short option name.
+# - long_description: Long description for the task used by the CLI and documentation
+# - cli_excludes: List of CLI only keys (flags/options) that are mutually exclusive.
+# - cli_required: Whether the key is required for the task.
+# - read_as_configuration: false for the option CONFIG of a command that reads
+#   the file itself, not as its configuration (optional; true when absent).
+#
+# {} denotes repetition, [] denotes optional, <> denotes a placeholder, 
+# capital letters denote a keyword.
+#
+# Inheritance rules:
+#  - The INHERIT field is a list of keys to inherit from.
+#  - ALLOWED_KEYS inherits fields from onther tables by using the INHERIT field.
+#  - If field is present in both tables, the existing values override the inherited values.
+#  - The INHERIT field can be used to inherit from multiple tables.
+#  - TASKS can inherit from ALLOWED_KEYS however they insert keys under keys.newkey.
+###############################################################################
+
+[TYPES.BOOL]
+value_type = ["BOOL"]
+value_format = ["<boolean>"]
+value_N = [1]
+description = "Boolean value."
+examples = ["true", "false"]
+default_value      = ["false"]
+
+[TYPES.BOOLS]
+INHERIT = ["TYPES.BOOL"]
+value_type = ["{BOOL}"]
+value_format = ["<boolean> [<boolean> ...]"]
+value_N = [-2147483647]
+examples = ["true true false", "false"]
+
+[TYPES.INT]
+value_type   = ["INT"]
+value_format = ["<integer>"]
+value_N      = [1]
+description  = "Signed integer value."
+examples     = ["20", "-10"]
+
+[TYPES.INTS]
+INHERIT = ["TYPES.INT"]
+value_type   = ["{INT}"]
+value_format = ["<integer> [<integer> ...]"]
+value_N      = [-2147483647]
+examples     = ["20 5 -3", "-10"]
+
+[TYPES.UINT]
+value_type   = ["UINT"]
+value_format = ["<unsigned integer>"]
+value_N      = [1]
+description  = "Unsigned integer value."
+examples     = ["20"]
+
+[TYPES.UINTS]
+INHERIT = ["TYPES.UINT"]
+value_type   = ["{UINT}"]
+value_format = ["<unsigned integer> [<unsigned integer> ...]"]
+value_N      = [-2147483647]
+examples     = ["20 5 3", "10"]
+
+[TYPES.DOUBLE]
+value_type   = ["DOUBLE"]
+value_format = ["<double>"]
+value_N      = [1]
+description  = "Floating point value."
+examples     = ["2.0", "-1.0"]
+
+[TYPES.DOUBLES]
+INHERIT = ["TYPES.DOUBLE"]
+value_type   = ["{DOUBLE}"]
+value_format = ["<double> [<double> ...]"]
+value_N      = [-2147483647]
+examples     = ["2.0 -4.65 0.4", "-1.0"]
+
+[TYPES.STRING]
+value_type   = ["STRING"]
+value_format = ["<string>"]
+value_N      = [1]
+description  = "String value."
+examples     = ["validString", "/path/to/file"]
+
+[TYPES.STRINGS]
+INHERIT = ["TYPES.STRING"]
+value_type   = ["{STRING}"]
+value_format = ["<string> [<string> ...]"]
+value_N      = [-2147483647]
+examples     = ["string1 string2", "string1 /path/to/file"]
+
+[ALLOWED_KEYS.config]
+value_type     = ["STRING"]
+value_format   = ["<file>"]
+value_N        = [1]
+description = "Path to a configuration file."
+long_description = """
+With -c (--config), CONFIG names the configuration file of the command; as a
+line of a configuration file, it includes another file. The configuration is
+the concatenation of its lines: the lines of an included file are read in
+place of the CONFIG line, and an included file can include another. A file
+that includes itself is refused.
+
+A key of one value other than CONFIG is set once in a file and the files it
+includes: a second line is refused, naming both lines. A file included twice
+gives its lines twice, so its keys of one value are refused. A setting that
+differs between the files that include a shared file goes in each of them,
+not in the shared file. The lines of a key of several values add up: DBFILE
+lists the datasets of all its lines. A line the run does not read sets
+nothing, and an option of the command line takes precedence over the lines
+of its key.
+
+A relative path, of a CONFIG line or in an included file, is relative to the
+working directory, not to the directory of the file that holds it.
+"""
+examples       = ["config.tadah", "../config.tadah", "/path/to/config.tadah"]
+cli_long_flag  = "--config"
+cli_short_flag = "-c"
+cli_required   = false
+
+[ALLOWED_KEYS.verbose]
+INHERIT = ["TYPES.UINT"]
+description = "Verbosity level. 0-2: ERROR, WARNING, INFO."
+long_description = """
+VERBOSE 1, the default, prints the warnings, the progress lines and the
+results of a run. VERBOSE 2 adds the steps of a run and its diagnostics,
+such as the iterations of the evidence approximation (FIT LAMBDA).
+"""
+examples     = ["2"]
+default_value = ["1"]
+cli_long_flag  = "--verbose"
+cli_short_flag = "-v"
+cli_required   = false
+
+[ALLOWED_KEYS.bias]
+INHERIT = ["TYPES.BOOL"]
+description = "Adds a fitted constant energy per species, an intercept, to the model; needs ATOM."
+long_description = """
+The descriptor of every atom starts with one intercept column per element of
+ATOM, and the fit learns a reference energy for each species, as the page
+:ref:`Regressors <bias_term>` shows. It suits absolute energies, such as
+DFT totals, when no ESHIFT, ESHIFT_ATOM or ESHIFT_DBATOM reference is given.
+
+Only energies determine the constants. A fit therefore refuses, before it
+starts, data whose structures with an observed energy (ENERGY true, energy
+priority above 0) do not have as many linearly independent compositions
+(atom counts per species) as there are intercepts to fit: one per species,
+less those that a FIX line holds. One species needs one observed energy; two
+or more species in one fixed stoichiometry (Nb27 Ta27 and Nb54 Ta54) are
+refused. Such data take structures of other compositions, intercepts held by
+a FIX WEIGHTS line, or BIAS false with ESHIFT or ESHIFT_ATOM; the fit of
+ESHIFT_DBATOM is undetermined on them. A kernel without intercepts (Kern_RBF)
+and a fit of FORM KERNEL are not refused.
+
+With BF_Polynomial2 the product of two different intercept columns is 0 for
+every atom, as an atom has one species: the N(N-1)/2 coefficients of these
+products, for N species, have no data, and a LAMBDA above 0 makes them 0.
+"""
+
+[ALLOWED_KEYS.eamfast]
+INHERIT = ["TYPES.BOOL"]
+# Explicit default_value true overrides the inherited TYPES.BOOL default (false);
+# the Context injects it on first query, so pair_tadah reads true unless the
+# user sets EAMFAST false.
+default_value = ["true"]
+description = "Fast tabulated evaluation in pair_style tadah of a potential that reduces to pair, density and embedding functions."
+long_description = """
+A linear model, with or without BIAS and NORM, whose two-body descriptor is
+radial, alone or with one DM_Embed component or DM_REAM as its many-body
+term, reduces exactly to a pair function for each pair of elements and,
+with the many-body term, a density for each pair of elements and one
+embedding function. pair_style tadah then evaluates these functions from
+tables, which makes force calls faster, the more so the costlier the
+descriptors. The tables are septic polynomials, smooth to the third
+derivative at every node, or cubic ones with pair_style tadah table cubic.
+An embedding function of knots, which grow without end, is evaluated
+analytically. Each table is checked when the potential is loaded: within
+its certified range it agrees with the generic evaluation to a relative
+1e-9, and outside that range the analytic function is evaluated. The LAMMPS
+log states the order and the number of nodes of the tables and the
+certified range of each, named by its pair of elements for several
+elements, or why the pair function or the density has no table and the
+generic evaluation is used.
+Nonlinear models, DIMER and other many-body descriptors use the generic
+evaluation whatever EAMFAST is, and the LAMMPS log says why. EAMFAST false
+serves a bitwise comparison with the generic evaluation.
+"""
+examples     = ["true", "false"]
+cli_long_flag  = ""
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.radtables]
+INHERIT = ["TYPES.BOOL"]
+default_value = ["false"]
+description = "Tabulated evaluation in pair_style tadah of the radial functions of the two-body descriptor and of a DM_Poly or DM_mEAD many-body descriptor, where EAMFAST does not apply; false by default."
+long_description = """
+With RADTABLES true, pair_style tadah evaluates every radial function of the
+two-body descriptor, its cutoff and pair weight included, from one septic
+table for each pair of elements, smooth to the third derivative at every
+node. The tables serve the potentials that the EAMFAST tables do not cover,
+such as nonlinear models and other many-body descriptors; where the EAMFAST
+tables apply, they are used instead. A DIMER potential is evaluated
+analytically whatever RADTABLES is. A many-body descriptor of the DM_Poly
+or DM_mEAD variants takes the radial functions of its densities, its cutoff
+included, from one such table; any other many-body descriptor is evaluated
+analytically, and the LAMMPS log says so.
+Each table covers the whole range from 0 to the cutoff. It starts with 2048
+nodes, doubled up to 8189 until every function agrees with its analytic
+evaluation to a relative 1e-9 in value and derivative; a potential whose
+functions miss that tolerance, or are not finite there, is refused with the
+reason. The LAMMPS log states the nodes, the memory and the largest errors
+of the tables.
+RADTABLES is false by default, as the tables are less tested than the
+analytic evaluation and agree with it to the tolerance, not bit for bit.
+Training and tadah predict evaluate the functions analytically whatever
+RADTABLES is; the LAMMPS runs of a nested fit take the tables when the
+training configuration has RADTABLES true.
+"""
+examples     = ["true", "false"]
+cli_long_flag  = ""
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.CORE]
+names = true
+value_type   = ["STRING STRING STRING DOUBLE DOUBLE"]
+value_format = ["ZBL <element> <element> <r1> <r2>"]
+formatting = ["ZBL", "\n"]
+value_N      = [-2147483647]
+description = "Fixed short-range repulsion of a pair of elements: the screened nuclear repulsion (ZBL), switched off between the radii r1 and r2 (Å)."
+long_description = """
+One line declares the core of one pair of elements, named in either order; a
+pair without a line has no core. Its energy at the distance r is
+V(r) = S(r) k Zi Zj phi(r/a) / r, with the universal screening function phi
+and screening length a = 0.46850 Å / (Zi^0.23 + Zj^0.23) of Ziegler, Biersack
+and Littmark, and k = 14.399645 eV Å. The switch S is 1 below r1 and 0 from
+r2 on, and V is smooth to the third derivative at both radii. r2 does not
+exceed the largest cutoff, RCUT2B or RCUTMB.
+
+The core has no fitted parameter. tadah train fits the model to the
+energies, forces and stresses of the data less the core, so the errors of a
+fit are those of the model against the data less the core. The potential
+records the CORE lines, and every command that evaluates it adds the core
+to the model: tadah predict, tadah properties pairwise, the pair function
+of tadah export and pair_style tadah.
+
+A core keeps atoms apart only at the shortest distances, where it is large.
+A hole of the model at middle distances, where the data hold no structure,
+needs data: a core does not fill it. A D2_ZBL descriptor of the same pair is
+a fitted term beside the core, and counts the repulsion twice when the fit
+gives it a large coefficient. A DIMER potential takes no CORE line.
+"""
+examples     = ["ZBL Ta Ta 1.2 1.6", """ZBL C H 0.6 0.85
+ZBL C C 1.2 1.6"""]
+
+[ALLOWED_KEYS.force]
+INHERIT = ["TYPES.BOOL"]
+description = "Includes forces: a fit uses the force components of the data, and tadah predict computes and writes forces."
+cli_long_flag    = "--force"
+cli_short_flag   = "-F"
+cli_required     = false
+default_value      = ["false"]
+
+[ALLOWED_KEYS.stress]
+INHERIT = ["TYPES.BOOL"]
+description = "Includes stresses: a fit uses the stress tensors of the data, and tadah predict computes and writes stresses."
+cli_long_flag    = "--stress"
+cli_short_flag   = "-S"
+cli_required     = false
+default_value      = ["false"]
+
+[ALLOWED_KEYS.uncertainty]
+INHERIT = ["TYPES.BOOL"]
+description  = "Retired: tadah train --uncertainty wrote weights.tadah, each coefficient of a fit beside a diagonal entry of SIGMA; the uncertainty output of SIGMA is removed."
+long_description = """
+tadah train refuses --uncertainty, and a fit an UNCERTAINTY line of its
+configuration, with the reason.
+A reader of a potential refuses a potential with an UNCERTAINTY line, which
+tadah upgrade leaves out (:ref:`potential_upgrade`);
+a fit refuses it until the line is deleted.
+"""
+examples = []
+default_value = []
+cli_long_flag    = "--uncertainty"
+cli_short_flag   = ""
+cli_required     = false
+[ALLOWED_KEYS.uncertainty.retired]
+reason = """tadah train --uncertainty wrote weights.tadah, each coefficient \
+of the fit beside a diagonal entry of SIGMA. The errors computed from SIGMA \
+were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the option, or the UNCERTAINTY line, converts it: \
+the fit and its coefficients are unaffected."""
+by_deletion = true
+
+[ALLOWED_KEYS.dbfile]
+INHERIT = ["TYPES.STRINGS"]
+value_N      = [2147483647]
+description = "Dataset files in the Tadah! format; each entry is one dataset."
+long_description = """
+Several entries, on one line or on several DBFILE lines, add up. WDBFILE
+gives each dataset a priority in the fit. A potential that tadah train
+writes has no DBFILE line: a retrain from it is a configuration that
+includes it with CONFIG and names its datasets in its FITMODE block
+(:ref:`Retraining from a potential <retrain_from_potential>`). The page
+:ref:`Datasets <dataset>` gives the format of a dataset.
+"""
+examples     = ["/path/to/dbfile", "/path/to/dbfile1 /path/to/dbfile2"]
+cli_long_flag  = "--dbfile"
+cli_short_flag = "-d"
+cli_required     = false
+
+[ALLOWED_KEYS.INIT2B]
+INHERIT = ["TYPES.BOOL"]
+description = """If set to true, the two-body descriptor will be calculated."""
+examples = ["true"]
+
+
+[ALLOWED_KEYS.INITMB]
+INHERIT = ["TYPES.BOOL"]
+description = """If set to true, the many-body descriptor will be calculated."""
+examples = ["true"]
+
+[ALLOWED_KEYS.RCTYPE2B]
+INHERIT = ["TYPES.STRINGS"]
+names = true
+value_format = ["Cut_<name>"]
+description = "Cutoff function of the two-body descriptor, one per descriptor of a D2_mJoin line."
+long_description = """
+The page :ref:`Cutoff Functions <cutoffs>` lists the functions and recommends
+Cut_Poly7, C^3 at the cutoff: its value and first three derivatives are 0
+there.
+"""
+examples     = ["Cut_Poly7", "Cut_Poly7 Cut_PT"]
+
+[ALLOWED_KEYS.RCTYPEMB]
+INHERIT = ["TYPES.STRINGS"]
+names = true
+value_format = ["Cut_<name>"]
+description = "Cutoff function of the many-body descriptor, one per descriptor of a DM_mJoin line."
+long_description = """
+The page :ref:`Cutoff Functions <cutoffs>` lists the functions and recommends
+Cut_Poly7, C^3 at the cutoff: its value and first three derivatives are 0
+there.
+"""
+examples     = ["Cut_Poly7", "Cut_Poly7 Cut_PT"]
+
+[ALLOWED_KEYS.RCUT2B]
+INHERIT = ["TYPES.DOUBLES"]
+exact_in_potential = true
+description = "Cutoff distance (Å) of the two-body descriptor, one per descriptor of a D2_mJoin line."
+examples     = ["3.0", "3.0 7.5"]
+
+[ALLOWED_KEYS.RCUTMB]
+INHERIT = ["TYPES.DOUBLES"]
+exact_in_potential = true
+description = "Cutoff distance (Å) of the many-body descriptor, one per descriptor of a DM_mJoin line."
+examples     = ["4.9", "4.9 8.0"]
+
+[ALLOWED_KEYS.RIN2B]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Inner radius (Å) of D2_Poly4 and D2_Bessel: their functions are 0 at and below RIN2B - 0.3 Å and take their full value at and above RIN2B."
+long_description = """
+Between the two radii a switch, continuous to the third derivative, takes
+the functions from 0 to their full value. One value serves every D2_Poly4
+and D2_Bessel descriptor; it lies above 0 and below RCUT2B. D2_Poly4
+requires the key; D2_Bessel without it has no switch.
+"""
+examples     = ["2.1"]
+
+[ALLOWED_KEYS.RINMB]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Inner radius (Å) of the radial functions of the DM_P4PS, DM_P4OW, DM_BSPS and DM_BSOW descriptors, as RIN2B of D2_Poly4 and D2_Bessel."
+long_description = """
+One value serves every such descriptor; it lies above 0 and below RCUTMB.
+DM_P4PS and DM_P4OW require the key; DM_BSPS and DM_BSOW without it have
+no switch.
+"""
+examples     = ["2.1"]
+
+[ALLOWED_KEYS.PENV2B]
+INHERIT = ["TYPES.INT"]
+description = "Exponent p of the envelope of D2_Bessel, a whole number from 1 to 16; 6 without the key."
+long_description = """
+The envelope u_p(d) = 1 - (p+1)(p+2)/2 d^p + p(p+2) d^(p+1) - p(p+1)/2
+d^(p+2), d = r/RCUT2B, ends at RCUT2B with a zero of order 3 for every p.
+One value serves every D2_Bessel descriptor.
+"""
+examples     = ["6"]
+
+[ALLOWED_KEYS.PENVMB]
+INHERIT = ["TYPES.INT"]
+description = "Exponent p of the envelope of the DM_BSPS and DM_BSOW descriptors, as PENV2B of D2_Bessel; 6 without the key."
+long_description = """
+One value serves every such descriptor.
+"""
+examples     = ["6"]
+
+[ALLOWED_KEYS.RCUTENV]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Density at which the envelope of the DM_mBlipEnv embedding reaches 1: a density, not a distance."
+long_description = """
+The envelope rises from 0 at density 0 to 1 at RCUTENV and stays at 1 above
+it, so it damps the embedding at densities below RCUTENV.
+"""
+examples     = ["1.5"]
+
+[ALLOWED_KEYS.TYPE2B]
+names = true
+value_type   = ["STRING {[INT | DOUBLE]} {STRING STRING}", "STRING {STRING STRING}", "STRING"]
+#value_type   = ["STRING {[INT | DOUBLE]} {STRING STRING}", "STRING {[INT]} {STRING STRING}", "STRING INT INT {STRING STRING}"]
+value_format = ["D2_<name> {[param]} {ELEMENT ELEMENT}"]
+formatting = ["D2_", "\n"]
+value_N      = [-2147483647]
+description = "Two-body descriptor: its name, parameters and element pairs, or D2_mJoin and the descriptors it joins, one per line."
+long_description = """
+An element pair names its two elements in either order, and * names every
+element (* * every pair). The page :ref:`Descriptors <descriptors>` lists the
+descriptors and their parameters, and
+:ref:`Composite Descriptors <composite_descriptors>` the joined form;
+tadah explain of a descriptor's name (D2_ZBL) gives its parameters.
+"""
+examples     = [
+  "D2_Blip5 6 6 Ta Ta",
+  """D2_mJoin
+D2_MIE 11 6 Ti Ti
+D2_Blip5 6 6 Ti Nb Nb Nb"""
+]
+
+[ALLOWED_KEYS.TYPEMB]
+names = true
+value_type   = ["STRING UINT {STRING STRING}", "STRING UINT UINT {STRING STRING}", "STRING UINT UINT UINT {STRING STRING}", "STRING UINT UINT UINT UINT UINT {STRING STRING}", "STRING UINT UINT UINT UINT UINT UINT UINT UINT {STRING STRING}", "STRING"]
+value_format = ["DM_<name> {[param]} {ELEMENT ELEMENT}"]
+formatting = ["DM_", "\n"]
+value_N      = [-2147483647]
+description = "Many-body descriptor: its name, parameters and element pairs, or DM_mJoin and the descriptors it joins, one per line."
+long_description = """
+An element pair names its two elements in either order, and * names every
+element (* * every pair). The page :ref:`Descriptors <descriptors>` lists the
+descriptors and their parameters, and
+:ref:`Composite Descriptors <composite_descriptors>` the joined form;
+tadah explain of a descriptor's name (DM_EAD) gives its parameters. A value
+@<ID> places the DESCRIPTOR block of that ID, a DM_Embed descriptor
+(:ref:`DM_Embed Descriptor <dm_embed>`), among the other descriptors.
+"""
+examples     = [
+  "@ta",
+  """DM_mJoin
+DM_EAD 1 6 6 Ti Ti
+DM_EAD 0 6 6 Ti Nb Nb Nb"""
+]
+
+[ALLOWED_KEYS.CGRID2B]
+value_type   = ["{DOUBLE}", "{GENERATOR INT DOUBLE DOUBLE}"]
+exact_in_potential = true
+value_format = ["<double> [<double> ...]",  "(<generator> <n> <start> <stop>) [...]"]
+value_N      = [-2147483647]
+description = "Centres of the two-body radial basis functions (the knot positions of D2_Knot5)."
+long_description = """
+Centres normally lie at or below the cutoff RCUT2B, beyond which every
+function is zero. The values of all lines form one list; with D2_mJoin the
+joined descriptors take theirs in the order of the TYPE2B lines
+(:ref:`Composite Descriptors <composite_descriptors>`).
+A line holds values or generators: LIN <n> <start> <stop> gives n evenly
+spaced values from start to stop, and GEOM <n> <start> <stop> n values in a
+geometric progression from start to stop (both above 0).
+"""
+examples     = [
+    "LIN 10 0 6",
+    "1.0 2.0",
+    """1.0 2.0
+1.5 2.5"""
+]
+
+[ALLOWED_KEYS.SGRID2B]
+value_type   = ["{DOUBLE}", "{GENERATOR INT DOUBLE DOUBLE}"]
+exact_in_potential = true
+value_format = ["<double> [<double> ...]",  "(<generator> <n> <start> <stop>) [...]"]
+value_N      = [-2147483647]
+description = "Inverse widths of the two-body radial basis functions: a larger value gives a narrower function."
+long_description = """
+One value per centre (CGRID2B); D2_Knot5 takes none.
+The values of all lines form one list; with D2_mJoin the joined descriptors
+take theirs in the order of the TYPE2B lines
+(:ref:`Composite Descriptors <composite_descriptors>`).
+A line holds values or generators: LIN <n> <start> <stop> gives n evenly
+spaced values from start to stop, and GEOM <n> <start> <stop> n values in a
+geometric progression from start to stop (both above 0).
+"""
+examples     = [
+    "LIN 3 0.5 1.5",
+    "GEOM 6 0.1 10",
+    """0.01 0.02 0.03
+GEOM 6 0.1 10"""
+]
+
+[ALLOWED_KEYS.CGRIDMB]
+value_type   = ["{DOUBLE}", "{GENERATOR INT DOUBLE DOUBLE}"]
+exact_in_potential = true
+value_format = ["<centre> ...",  "(<generator> <n> <start> <stop>) [...]"]
+value_N      = [-2147483647]
+description = "Centres of the many-body radial basis functions (the knot positions of a knot DM_REAM density)."
+long_description = """
+The values of all lines form one list; with DM_mJoin the joined descriptors
+take theirs in the order of the TYPEMB lines
+(:ref:`Composite Descriptors <composite_descriptors>`).
+A line holds values or generators: LIN <n> <start> <stop> gives n evenly
+spaced values from start to stop, and GEOM <n> <start> <stop> n values in a
+geometric progression from start to stop (both above 0).
+"""
+examples     = [
+    "LIN 4 0 6.2",
+    "0.5 0.7",
+    """0.5 0.7
+0.6 0.8"""
+]
+
+[ALLOWED_KEYS.SGRIDMB]
+value_type   = ["{DOUBLE}", "{GENERATOR INT DOUBLE DOUBLE}"]
+exact_in_potential = true
+value_format = ["<width> ...",  "(<generator> <n> <start> <stop>) [...]"]
+value_N      = [-2147483647]
+description = "Inverse widths of the many-body radial basis functions (Å^-2 for Gaussians, Å^-1 for blips): a larger value is narrower."
+long_description = """
+One value per centre (CGRIDMB); a knot DM_REAM density takes none. The
+values of all lines form one list; with DM_mJoin the joined descriptors take
+theirs in the order of the TYPEMB lines
+(:ref:`Composite Descriptors <composite_descriptors>`).
+A line holds values or generators: LIN <n> <start> <stop> gives n evenly
+spaced values from start to stop, and GEOM <n> <start> <stop> n values in a
+geometric progression from start to stop (both above 0).
+"""
+examples     = [
+    "LIN 3 0.5 1.5",
+    "0.01 0.02 0.03",
+    """0.01 0.02 0.03
+0.02 0.03 0.04"""
+]
+
+[ALLOWED_KEYS.SEMBFUNC]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Shape parameters of the embedding function of a many-body descriptor, or the widths of the DM_REAM embedding basis."
+long_description = """
+F_RLR (s rho log(c rho)) and F_SQRT (s sqrt(rho)) take the factor s, one per
+radial function; without the key F_SQRT takes 1 for each. F_Blip and F_mEnv
+take the inverse width of each embedding blip, one per CEMBFUNC value. DM_REAM
+takes the inverse widths of its embedding basis functions; a knot basis takes
+none. On a DM_mJoin line each descriptor takes its share of the list, in the
+order of the TYPEMB lines.
+"""
+examples = ["0.14 0.45 1.00 1.1"]
+
+[ALLOWED_KEYS.CEMBFUNC]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Centres of the embedding functions in the density (F_Blip, F_mEnv, DM_REAM), or the factor c of F_RLR."
+long_description = """
+A knot DM_REAM basis takes its knot positions from it. On a DM_mJoin line
+each descriptor takes its share of the list, in the order of the TYPEMB
+lines.
+"""
+examples = ["0.14 0.45 1.00 1.1"]
+
+[ALLOWED_KEYS.AMPGRIDMB]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Amplitudes of the DM_REAM density basis functions, one per CGRIDMB entry."
+long_description = """
+The density is the sum of the basis functions times their amplitudes;
+RHOFORM decides what each amplitude multiplies and whether it must be >= 0.
+The linear fit does not solve for the amplitudes, as the density enters the
+embedding nonlinearly; STAGE2 of a nested fit fits them with a FIT line
+(FIT AMPGRIDMB).
+"""
+examples = ["0.21 0.05 -0.01 0.0"]
+[ALLOWED_KEYS.KDEG2B]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Degree, 3 or 5, of each D2_Knot5 basis function, one per CGRID2B entry; without the key every function is quintic."
+long_description = """
+A degree p gives the function (t - r)^p below its knot t: degree 5 is C^4
+at the knot, degree 3 C^2. On a D2_mJoin line each descriptor takes its
+share of the list, as of CGRID2B. A fit refuses degree 3, and a potential
+with it loads with a warning.
+"""
+examples = ["5 5 5 5"]
+
+[ALLOWED_KEYS.KDEGMB]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Degree, 3 or 5, of each knot density basis function of DM_REAM, one per CGRIDMB entry; without the key every function is quintic."
+long_description = """
+Degree 5 is C^4 at the knot, degree 3 C^2. On a DM_mJoin line each
+descriptor takes its share of the list, as of CGRIDMB. A fit refuses degree
+3, and a potential with it loads with a warning.
+"""
+examples = ["5 5 5"]
+
+[ALLOWED_KEYS.KDEGEMB]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Degree, 3 or 5, of each knot embedding basis function of DM_REAM, one per CEMBFUNC entry; without the key every function is quintic."
+long_description = """
+Degree 5 is C^4 at the knot, degree 3 C^2. On a DM_mJoin line each
+descriptor takes its share of the list, as of CEMBFUNC. A fit refuses
+degree 3, and a potential with it loads with a warning.
+"""
+examples = ["5 5 5"]
+
+[ALLOWED_KEYS.EMBF0]
+INHERIT = ["TYPES.STRING"]
+# Explicit default "ZERO": DM_REAM reads the key in its constructor, which
+# materialises the default into the model Context. Every
+# DM_REAM potential tadah writes therefore carries an explicit EMBF0 line, and
+# binaries whose blueprint predates the key refuse such files ("Invalid key:
+# EMBF0") instead of silently evaluating the raw embedding. Only DM_REAM reads
+# the key through Context::get; every other reader uses stored_value(), and the
+# potential writers strip it from potentials without a DM_REAM block.
+# allowed_values: any other value is an error at its line when a
+# configuration or potential file is read (matched without regard to case).
+default_value = ["ZERO"]
+allowed_values = ["ZERO", "FREE"]
+value_format = ["ZERO|FREE"]
+description = "Reference of the DM_REAM embedding function: ZERO makes F(0) = 0 by subtracting each basis function's value at density 0; FREE keeps the raw basis."
+long_description = """
+Under ZERO the embedding function is F(rho) = sum_m w_m (g_m(rho) - g_m(0)),
+so an isolated atom of a linear model with BIAS false has energy 0. A fit to
+absolute energies, such as DFT totals, then needs a reference energy per
+atom: ESHIFT, ESHIFT_ATOM, ESHIFT_DBATOM or BIAS true. Under FREE,
+F(0) = sum_m w_m g_m(0) is what the coefficients make it. The page
+:ref:`DM_REAM Descriptor <dm_ream>` gives the density and the embedding
+function of the descriptor.
+
+For the same coefficients, a linear model (BF_Linear, Kern_Linear) gives the
+same forces and stresses under both values, and each atomic energy under ZERO
+is that under FREE minus F(0); a non-linear model gives different energies
+and forces. The key is
+one setting for every DM_REAM block, and the other many-body blocks of a
+DM_mJoin keep their value at density 0. A DM_REAM potential without an EMBF0
+line is read as ZERO, with a warning; one fitted in the raw basis gives the
+energies of its fit with EMBF0 FREE added. Without a DM_REAM block the key
+has no effect: a fit refuses its line, and a potential that has it loads
+with a warning.
+"""
+examples     = ["ZERO", "FREE"]
+cli_long_flag  = ""
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.RHOFORM]
+INHERIT = ["TYPES.STRING"]
+# Deliberately NO default_value: the key is mandatory for every DM_REAM
+# potential and configuration, and nothing may supply it implicitly. Readers
+# use only Context::has_stored()/stored_value() (a Context::get on the absent
+# key would log a spurious ERROR before throwing); an absent key is a load
+# error with the migration text below. Only DM_REAM evaluates the key; the
+# potential writers canonicalise it to upper case and strip it from
+# potentials without a DM_REAM block.
+# allowed_values: any other value is an error at its line when a
+# configuration or potential file is read (matched without regard to case),
+# as for EMBF0; DM_REAM refuses it too in a Context built in code.
+allowed_values = ["SIGNED", "NONNEG", "MONOTONE"]
+value_format = ["SIGNED|NONNEG|MONOTONE"]
+description = "Form of the DM_REAM pair density: SIGNED, NONNEG (density >= 0) or MONOTONE (density >= 0 and non-increasing); required with a DM_REAM block."
+long_description = """
+SIGNED sums the density basis functions (CGRIDMB, SGRIDMB) times amplitudes
+(AMPGRIDMB) of any sign, so the density can be negative. NONNEG takes every
+amplitude >= 0 and gives a density >= 0. MONOTONE replaces each bump by its
+integral from r outwards over its whole integral, one order smoother than
+the bump (with the Blip basis, C^3 at its knots), and with amplitudes >= 0
+gives a density >= 0 that does not increase with r; it takes a bump basis
+(Blip, Blip5, Gaussian) and one of the cutoffs Cut_Dummy, Cut_Cos, Cut_CosS,
+Cut_Tanh, Cut_PT, Cut_Poly, Cut_Poly7 and Cut_PolyS. NONNEG and MONOTONE need
+every WATOM pair weight > 0, and NONNEG with a Gaussian basis needs every SGRIDMB
+entry > 0. The page :ref:`DM_REAM Descriptor <dm_ream_rhoform>` gives the
+recommended form.
+
+The key has no default: a DM_REAM configuration or potential without it is
+an error, and a DM_REAM potential without the line keeps the density of its
+fit with RHOFORM SIGNED added. One form holds for every DM_REAM block, and
+the potential records it. Without a DM_REAM block the key has no effect: a
+fit refuses its line, and a potential that has it loads with a warning.
+"""
+examples     = ["SIGNED", "NONNEG", "MONOTONE"]
+cli_long_flag  = ""
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.MPARAMS]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Parameters of the kernel of an M_KRR model (Kern_RBF, Kern_Polynomial, Kern_Sigmoid) or of the basis function BF_Expand of M_BLR, in the order the function reads them."
+long_description = """
+The values of each function, in order:
+
+- Kern_RBF: sigma, the width of K(b, x) = exp(-d^2 / (2 sigma^2)), d the
+  distance between b and x;
+- Kern_Polynomial: d gamma c of K(b, x) = (gamma b.x + c)^d, d an integer;
+- Kern_Sigmoid: gamma c of K(b, x) = tanh(gamma b.x + c);
+- BF_Expand: K, the number of terms of each descriptor component, 2 (the
+  component and its square), the one value it takes.
+
+The other kernels and basis functions take none. STAGE2 of a nested fit
+fits the parameters with FIT MPARAMS, the degree d and K excepted.
+Unless -v 0 is given, a plain fit of Kern_RBF, Kern_Polynomial or
+Kern_Sigmoid prints the scale that its values meet before its design
+matrix: the median and the middle 90% of the distance d or of b.x of the
+training descriptors and the basis vectors. The page
+:ref:`Non-linear models <nonlinear_models>` describes the kernels and that scale.
+"""
+examples     = ["0.5", "3 0.5 1.0"]
+
+[ALLOWED_KEYS.MODEL]
+names = true
+value_type   = ["STRING STRING", "STRING STRING STRING",  "STRING STRING UINT"] 
+value_format = ["MODEL FUNCTION", "MODEL FUNCTION VALUE (a configuration and a potential refuse a third value)", "MODEL FUNCTION VALUE (a configuration and a potential refuse a third value)"]
+value_N      = [-3]
+description = "Regression model (M_BLR or M_KRR) and its basis function or kernel."
+long_description = """
+M_BLR takes the basis functions BF_Linear, BF_Expand and BF_Polynomial2;
+M_KRR the kernels Kern_Linear, Kern_RBF, Kern_Polynomial, Kern_Quadratic,
+Kern_LQ and Kern_Sigmoid. MPARAMS gives the parameters of BF_Expand and of
+the kernels. Every kernel but Kern_Linear
+works on SBASIS basis vectors. The page :ref:`Regressors <regressors>`
+describes the models.
+
+A fit of M_KRR minimises the sum over the training data, as one of M_BLR
+does. The line FORM KERNEL in the OBJECTIVE block of STAGE1 fits it by its
+kernel system instead: the energies per atom alone, every coefficient at
+once, on SBASIS basis vectors with every kernel, Kern_Linear included. Its
+LAMBDA penalises every coefficient, the intercepts of BIAS included. A
+Kern_Linear potential holds DSIZE coefficients and no BASIS under either
+form.
+"""
+examples     = [
+    "M_BLR BF_Linear",
+    "M_BLR BF_Polynomial2",
+    "M_KRR Kern_Linear",
+    "M_KRR Kern_RBF"
+]
+
+[ALLOWED_KEYS.AUDIT]
+INHERIT = ["TYPES.STRING"]
+description = "Pre-flight check of the descriptors against the training data in tadah train: off, warn or error."
+long_description = """
+The check compares the parameters of each descriptor with the neighbour
+distances of the training data before the fit. A cutoff that holds no
+neighbour distance of one of the element pairs of the descriptor, or a radial
+channel of a density that reaches no neighbour distance, is a FAIL finding:
+that pair or channel adds nothing to the descriptor. In a nested fit the
+check also warns about a critical parameter that no FIT line fits. AUDIT
+warn writes the findings as warnings and goes on; AUDIT error also stops
+the run at a FAIL finding. AUDIT warn suits a configuration or a
+dataset not used before; AUDIT_SAMPLE sets how many structures it scans.
+"""
+default_value = ["off"]
+examples = ["off", "warn", "error"]
+
+[ALLOWED_KEYS.AUDIT_SAMPLE]
+INHERIT = ["TYPES.INT"]
+description = "Number of training structures the pre-flight check (AUDIT) scans, the same for the same data; 0 scans every structure."
+long_description = """
+A FAIL finding of the sample is judged again on every structure. AUDIT_SAMPLE
+0 makes every finding cover the whole training data, at the cost of a
+neighbour search over every structure. The key has no effect under AUDIT
+off.
+"""
+default_value = ["256"]
+examples = ["256", "1024", "0"]
+
+[ALLOWED_KEYS.HEALTH_LOG]
+INHERIT = ["TYPES.STRING"]
+description = "Warnings of the health monitor of a nested fit, which checks the coefficients of every evaluation: summary, full or off."
+long_description = """
+The monitor warns when the coefficients of an evaluation are not finite, and
+when every coefficient of a descriptor is 0 or fewer than 5% of them exceed
+1e-15 in magnitude. summary writes a warning of one kind for one descriptor
+at most once in 100 evaluations, full writes every one, and off switches the
+monitor off.
+"""
+default_value = ["summary"]
+examples = ["summary", "full", "off"]
+
+[ALLOWED_KEYS.OALGO]
+value_type   = ["INT", "INT DOUBLE"]
+value_format = ["<option>", "<option> <value>"]
+default_value = ["1"]
+value_N = [-2]
+description = "Solver of the least-squares fit: 1 SVD, 2 QR, 3 SVD for the evidence approximation, 4 Cholesky."
+long_description = """
+Option 1 handles data that do not determine every coefficient: its second
+value M, the rank threshold (default 1e-8), leaves out every singular
+direction whose singular value is at most M times the largest, and a
+negative M takes the machine precision. Option 3 takes the same M, an M of 0
+or below keeping every direction of a non-zero singular value, and is the one
+option of the evidence approximation.
+
+Options 2 (QR factorisation) and 4 (Cholesky factorisation of the normal
+equations) are faster and take no second value. They need a design matrix of
+full rank: a fit stops, naming the remedies, when the data rows cannot give
+it or a column is exactly a combination of the others. A column that depends
+on others nearly, not exactly, is fitted without a message, with very large
+coefficients. Option 1 or 3, or a :ref:`LAMBDA` above 0, suits data that may
+not determine every coefficient.
+
+A training configuration refuses an OALGO line. The lines LIB TADAH and ALGO
+in the SOLVER block of a stage name the algorithm in its place: ALGO SVD,
+ALGO QR, ALGO SVD_EVIDENCE or ALGO CHOLESKY for the options 1 to 4. The line
+RANK_TOL there gives the rank threshold M.
+"""
+examples = ["1", "1 -1", "2", "3 1e-10", "4"]
+
+
+[ALLOWED_KEYS.SBASIS]
+INHERIT = ["TYPES.UINT"]
+description = "Number of basis vectors of an M_KRR model: of every kernel but Kern_Linear, and of every kernel under FORM KERNEL."
+long_description = """
+The basis holds one intercept vector per species with BIAS true, else one,
+and vectors drawn from the training data for the rest; the same training
+data and SBASIS give the same basis on every run. A larger SBASIS gives a
+non-linear kernel more coefficients, at a higher cost of the fit and of
+each evaluation. Without FORM KERNEL, the time of the fit grows nearly in
+proportion to SBASIS. With FORCE or STRESS true, the time that each basis
+vector adds grows with the number of neighbours of every atom of the
+training data. The page :ref:`Non-linear models <nonlinear_models>` describes
+the basis and its bounds.
+"""
+examples = ["10", "102"]
+
+[ALLOWED_KEYS.NORM]
+INHERIT = ["TYPES.BOOL"]
+description = "Standardises each descriptor component by its mean and standard deviation over the training data."
+long_description = """
+The fit writes the means and standard deviations into the potential (NMEAN,
+NSTDEV); the intercept components of BIAS are not standardised. With a
+linear model (BF_Linear, Kern_Linear) NORM true needs BIAS true: the
+coefficients are converted back to the raw descriptors, and the constant
+this moves goes into the intercepts.
+"""
+
+[ALLOWED_KEYS.LAMBDA]
+default_value = ["0"]
+value_type = ["INT","DOUBLE","INT DOUBLE"]
+value_format = ["<int>", "<double>", "<int> <double> (read in a potential that holds a second value; a fit refuses it)"]
+value_N = [-2]
+description = "Regularisation of the fit: 0 none, a positive value the weight of the penalty on the coefficients."
+long_description = """
+A positive LAMBDA pulls the coefficients towards 0, which suits data that do
+not determine every coefficient. The penalty takes every coefficient but the
+intercepts of BIAS. The page :ref:`What a Fit Minimises <fit_objective>`
+gives the objective the penalty is part of.
+
+The line FIT LAMBDA of a stage, in place of its LAMBDA line, estimates the
+value from the data: by the evidence approximation, starting from ALPHA and
+BETA, or by the cross-validation that LAMBDA_CRITERION selects. A training
+configuration refuses LAMBDA -1, which FIT LAMBDA replaces.
+TADAH:SVD_EVIDENCE, the algorithm of the evidence approximation, penalises
+every coefficient alike. With it, FIT LAMBDA and a LAMBDA other than 0 need
+BIAS false, or every intercept coefficient held by a FIX WEIGHTS line of the
+stage.
+"""
+examples = ["1e-4", "0"]
+
+[ALLOWED_KEYS.ALPHA]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["1.0"]
+description = "Prior precision of the coefficients; the starting value of the evidence approximation (FIT LAMBDA)."
+examples = ["0.23"]
+
+[ALLOWED_KEYS.BETA]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["1.0"]
+description = "Noise precision; the starting value of the evidence approximation (FIT LAMBDA)."
+examples = ["0.0001"]
+
+[ALLOWED_KEYS.POSTERIOR]
+INHERIT = ["TYPES.BOOL"]
+default_value = []
+description = "true: the fit writes the posterior of the linear parameters into the potential (POSTERIOR_SVD), from which tadah predict --std computes the standard deviation of each energy."
+long_description = """
+A setting of the solver TADAH:SVD_EVIDENCE of a model M_BLR under FIT
+LAMBDA, in a stage that fits energies. A fit refuses POSTERIOR true with a
+fixed LAMBDA, with a model M_KRR, with a model M_BLR BF_Linear and NORM
+true, and with ENERGY false. The line POSTERIOR_SVD holds about as many
+numbers as the square of the number of linear parameters.
+"""
+examples = ["true"]
+
+[ALLOWED_KEYS.LAMBDA_CRITERION]
+INHERIT = ["TYPES.STRING"]
+value_format = ["EVIDENCE|GCV|LOO"]
+allowed_values = ["EVIDENCE", "GCV", "LOO"]
+default_value = []
+description = "How FIT LAMBDA chooses LAMBDA: by the evidence approximation (EVIDENCE), or at the minimum of the generalised cross-validation error (GCV) or of the leave-one-out error (LOO)."
+long_description = """
+A setting of the solver TADAH:SVD_EVIDENCE under FIT LAMBDA; without the
+line, the evidence approximation. GCV and LOO are computed in closed form
+from the singular values of the fit, and leave out one observation at a
+time: an energy, a force component or a stress entry, while the other
+observations of its structure stay in. The balance table gives the chosen
+LAMBDA and its cross-validation error. A fit refuses LAMBDA_CRITERION with a fixed LAMBDA, and POSTERIOR true with
+GCV or LOO.
+"""
+examples = ["GCV", "LOO"]
+
+[ALLOWED_KEYS.SETFL]
+INHERIT = ["TYPES.STRING"]
+description = "Single-element setfl file (LAMMPS eam/alloy or eam/fs) of a potential, whose pair function D2_EAM reads, and whose density and embedding function DM_EAM reads."
+long_description = """
+Each descriptor takes the placeholder parameter 0 on its TYPE2B or TYPEMB
+line, and its cutoff, RCUT2B or RCUTMB, is the cutoff of the file. The file
+is read as LAMMPS pair_style eam/alloy reads it. Its tables are C^1 at
+their points, below C^3; tadah expand writes the potential of the file in
+C^4 forms.
+
+The lines of a potential with both descriptors and one setfl file::
+
+    INIT2B    true
+    TYPE2B    D2_EAM 0 Ta Ta
+    RCTYPE2B  Cut_Dummy
+    RCUT2B    5.58190742024
+    INITMB    true
+    TYPEMB    DM_EAM 0 Ta Ta
+    RCTYPEMB  Cut_Dummy
+    RCUTMB    5.58190742024
+    SETFL     Ta.eam.alloy
+"""
+examples = ['Ta1_Ravelo_2013.eam.alloy']
+
+
+[ALLOWED_KEYS.structure]
+command_only = true
+INHERIT = ["TYPES.STRINGS"]
+value_N      = [2147483647]
+description = "Structure files, or online database IDs, to read."
+long_description = """
+Formats: CIF (.cif), VASP (POSCAR, CONTCAR) and CASTEP (.cell). An ID in
+place of a file fetches the structure from its database, whose data come
+with the terms below:
+
+- Materials Project (mp-<n>): BY-NC, the licence that the query requests;
+- COD (cod-<n>): CC0 (public domain);
+- AFLOW (aflow:<auid>): free for scientific, academic and non-commercial
+  purposes; any other use is prohibited;
+- NOMAD (an entry ID): CC BY 4.0 for the content uploaded to it, CC0 for its
+  metadata.
+
+Files and IDs may be mixed. The space group of a CIF comes from its
+symmetry operators, else its Hall symbol, else its Hermann-Mauguin symbol,
+else its number.
+"""
+examples     = ["crystal.cif", "crystal1.cif crystal2.cell", "mp-42 crystal.cif"]
+cli_long_flag  = "--structure"
+cli_short_flag = "-s"
+cli_required   = false
+
+[ALLOWED_KEYS.potential]
+command_only = true
+INHERIT = ["TYPES.STRING"]
+value_format = ["<file>"]
+description  = "Potential file (a trained potential)."
+examples     = ["pot.tadah"]
+cli_long_flag  = "--potential"
+cli_short_flag = "-p"
+cli_required     = false
+
+[ALLOWED_KEYS.hpotarget]
+INHERIT = ["TYPES.STRING"]
+value_format = ["<file>"]
+description = "Retired: a target file, whose OPTIM and FIT lines stand in the STAGE2 block of FITMODE as FIT lines."
+long_description = """
+tadah train refuses an HPOTARGET line beside a FITMODE block: the lines of
+that file stand in the STAGE2 block of FITMODE. tadah analysis check_bounds
+refuses the line too, with a FITMODE block or without one.
+"""
+examples     = ["config.hpo"]
+cli_long_flag  = "--hpotarget"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.check]
+INHERIT = ["TYPES.BOOL"]
+description  = "A setting of the retired tadah hpo: the tadah train command that it prints for its files is a dry run."
+long_description = """
+tadah hpo --check, or a CHECK true line in the training configuration that
+it converts, adds --dry-run to the tadah train command that it prints with
+the converted configuration: the run makes its checks and fits nothing.
+tadah train refuses a CHECK line beside a FITMODE block; its --dry-run option
+makes a dry run.
+"""
+default_value  = ["false"]
+cli_long_flag  = "--check"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.dry_run]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Makes the checks that a run of tadah train makes before its fit; it fits nothing and writes no file."
+long_description = """
+tadah train --dry-run reads the configuration, loads and prepares the
+datasets, builds the model and makes each check that a run makes before
+its fit, or with STRATEGY NFP before its first evaluation. It checks the
+configuration and its FITMODE block, the settings of the fit and of its
+solver, and the datasets, the structures of a DIMER potential among them.
+With AUDIT warn or error it checks the descriptors against the data.
+
+At every -v it prints the start report of a configuration with a FITMODE
+block, with the rows, the columns and the memory of the design matrix of
+the fit; a configuration without the block has none. The warnings and hints
+of the checks follow, under "Warnings and hints"; the notices that
+standard error shows are not among them. Two lines end the output: that
+the checks passed, with the number of warnings and hints when there are
+some, and "No stage was executed and no file was written."
+
+A refusal gives the message and the exit status of a run; otherwise the
+exit status is 0. What only the fit finds, as it computes the descriptors
+of the data and solves for the coefficients, is not found. Such are a
+design matrix without the full column rank that its solver needs, an
+SBASIS that draws more basis vectors than the training data hold, and an
+evidence approximation that fails. Whether a potential file that exists
+can be written over is not checked. No line of a file asks for a dry run:
+a DRY_RUN line is refused.
+"""
+examples = []
+cli_long_flag  = "--dry-run"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.validation]
+INHERIT = ["TYPES.STRINGS"]
+description = "The file of validation data of the retired `tadah hpo`, which it converts into a DATA block that STAGE2 reads."
+long_description = """
+Its DBFILE lines list the validation datasets, in the order the indexed
+loss terms PC_ERMSE (i), PC_FRMSE (i) and PC_SRMSE_GPA (i) number them;
+besides DBFILE it holds EFILTER, FFILTER and CONFIG lines only. tadah hpo
+prints them as a DATA block that the VALIDATION line of STAGE2 names, in
+the configuration that it converts its files into. tadah train refuses a
+VALIDATION line beside a FITMODE block: a DATA block holds the datasets of
+that file, with an ID that the VALIDATION line of the stage that scores them
+names.
+"""
+examples     = ["valid.tadah"]
+cli_long_flag  = "--validation"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.dft-file]
+command_only = true
+INHERIT = ["TYPES.STRINGS"]
+description = "DFT output file(s) to convert, in the formats tadah data convert reads."
+examples     = ["run1.outcar", "run1.outcar run2.outcar"]
+cli_long_flag  = "--dft-file"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.outfile]
+command_only = true
+INHERIT = ["TYPES.STRINGS"]
+description = "Output file(s) of the command, one name for each file it writes."
+examples     = ["output.tadah"]
+cli_long_flag  = "--outfile"
+cli_short_flag = "-o"
+cli_required   = false
+
+[ALLOWED_KEYS.eam]
+command_only = true
+INHERIT = ["TYPES.STRING"]
+value_format = ["<file>"]
+description  = "Input tabulated EAM potential (setfl: eam/alloy or eam/fs)."
+examples     = ["Ta2_Ravelo_2013.eam.alloy", "Fe_2.eam.fs"]
+cli_long_flag  = ""
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.scan]
+command_only = true
+value_type   = ["DOUBLE DOUBLE"]
+value_format = ["<min> <max>"]
+value_N      = [-2]
+default_value = ["0.75", "1.10"]
+description  = "The smallest and the largest a/a0 of the lattice scan of `tadah expand`, with 0.1 <= min < max."
+long_description = """
+A smaller min reaches shorter pair distances and larger host densities.
+"""
+examples     = ["0.75 1.10", "0.7 1.2"]
+cli_long_flag  = "--scan"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.maxbasis]
+command_only = true
+INHERIT = ["TYPES.UINT"]
+default_value = ["512"]
+description = "The largest number of basis functions of each function that `tadah expand` fits."
+long_description = """
+MAXBASIS is a whole number from 8 to 4096. At each of the sizes 8, 12, 16,
+24, 32, 48, 64, 96, 128, 192, ... up to MAXBASIS, the measure of a function
+is the larger of the ratios of its largest value and derivative errors to
+their targets (TOLERANCE), leaving out a target that no size meets; when no
+size meets either, the measure is the value's ratio. The function takes the
+smallest size of a measure of at most 1, else the size of the smallest
+measure. A larger MAXBASIS never makes a function that meets its targets miss
+them, and when no size meets either target, never gives a larger value
+error; a smaller MAXBASIS gives a smaller potential.
+"""
+examples     = ["512", "128"]
+cli_long_flag  = "--maxbasis"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.tolerance]
+command_only = true
+value_type   = ["DOUBLE DOUBLE"]
+value_format = ["<energy> <force>"]
+value_N      = [-2]
+default_value = ["1e-4", "1e-3"]
+description  = "The accuracy targets of `tadah expand`: an energy in eV/atom and a force in eV/Å, each > 0."
+long_description = """
+They set the targets of the value and of the derivative of each function on
+its fitted range, by which MAXBASIS chooses the number of basis functions;
+the report of the command prints each target.
+"""
+examples     = ["1e-4 1e-3", "1e-4 5e-3"]
+cli_long_flag  = "--tolerance"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.lattice]
+command_only = true
+value_type   = ["STRING DOUBLE"]
+value_format = ["<lattice> <a0>"]
+value_N      = [-2]
+description = "A crystal: its lattice and lattice constant."
+long_description = """
+The lattice is fcc, bcc or hcp, and the lattice constant, in Å, is > 0.
+"""
+examples     = ["fcc 3.615", "bcc 3.304"]
+cli_long_flag  = "--lattice"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.style]
+command_only = true
+value_type   = ["STRING"]
+value_format = ["alloy|fs"]
+value_N      = [1]
+default_value = ["alloy"]
+allowed_values = ["alloy", "fs"]
+description  = "The pair style of LAMMPS that `tadah export` writes the file for: eam/alloy (alloy) or eam/fs (fs)."
+long_description = """
+eam/alloy holds one density per element of the neighbour, eam/fs one per
+pair of elements. A potential whose densities eam/alloy cannot hold, as a
+rule one with WATOM by element pair, needs fs.
+"""
+examples     = ["alloy", "fs"]
+cli_long_flag  = "--style"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.nr]
+command_only = true
+INHERIT = ["TYPES.UINT"]
+default_value = ["10000"]
+description = "The number of nodes of the r grid of `tadah export`, from 5 up."
+long_description = """
+More nodes give a smaller error of the interpolation of LAMMPS, which the
+report of the command gives, and a larger file.
+"""
+examples     = ["10000", "20000"]
+cli_long_flag  = "--nr"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.nrho]
+command_only = true
+INHERIT = ["TYPES.UINT"]
+default_value = ["10000"]
+description = "The number of nodes of the density grid of `tadah export`, from 5 up."
+long_description = """
+More nodes give a smaller error of the interpolation of LAMMPS, which the
+report of the command gives, and a larger file.
+"""
+examples     = ["10000", "20000"]
+cli_long_flag  = "--nrho"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.rhomax]
+command_only = true
+INHERIT = ["TYPES.DOUBLE"]
+value_format = ["<density>"]
+description = "The last density of the density grid of `tadah export`, > 0."
+long_description = """
+Without RHOMAX the grid ends at the density from which the embedding
+function is constant. An embedding function of a Gaussian or Knot5 basis
+is constant above no density and needs RHOMAX. Beyond the last density,
+LAMMPS continues F linearly with its slope there.
+"""
+examples     = ["40", "100"]
+cli_long_flag  = "--rhomax"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.index]
+command_only = true
+value_type   = ["{INDEX_PATTERN}"]
+value_format = ["<index>[,<index>...]", "<start>-<stop>", "<start>-<stop>:<step>"]
+value_N      = [-2147483647]
+description = "1-based indices of the items to select: the structures of a dataset or the basis functions of a descriptor."
+long_description = """
+Single indices, ranges start-stop and intervals start-stop:step, separated
+by commas or spaces (1,3,5 or 1-4,7 or 1-10:2); an index given twice counts
+once.
+"""
+examples     = ["1,3,5", "1-4,7,9", "1-10:2"]
+cli_long_flag  = "--index"
+cli_short_flag = "-i"
+cli_required     = false
+
+[ALLOWED_KEYS.format]
+command_only = true
+INHERIT = ["TYPES.STRING"]
+value_format = ["<fmt>"]
+description  = "Output format: castep, lammps or vasp, in any letter case."
+examples     = ["castep", "lammps", "vasp"]
+cli_long_flag  = "--format"
+cli_short_flag = "-f"
+cli_required     = false
+
+[ALLOWED_KEYS.numeric]
+INHERIT = ["TYPES.UINT"]
+description = "Numeric output precision."
+long_description = """
+In potential and dataset files NUMERIC is the number of significant digits;
+the default 18 writes every number exactly. A value below 17 rounds the
+numbers, with a WARNING, but for the cutoff and radial-grid keys, which a
+potential holds exactly. tadah data write takes significant digits for
+LAMMPS data files and VASP POSCAR files, and decimal places for CASTEP
+cells. In predictions and in the tables of tadah analysis descriptor and
+tadah properties pairwise NUMERIC is the number of digits after the decimal
+point in scientific notation; in the tables of tadah analysis bfunc and
+tadah analysis cutoff, the number of decimal places. Calculations use full
+precision whatever NUMERIC is.
+"""
+examples     = ["18"]
+default_value = ["18"]
+cli_long_flag  = "--numeric"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.analytics]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description = "Compares the prediction with the reference data and prints error metrics per dataset; forces and stresses with -F and -S."
+cli_long_flag    = "--analytics"
+cli_short_flag   = "-A"
+cli_required     = false
+
+[ALLOWED_KEYS.std]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description = "Writes beside each predicted energy its standard deviation, from the posterior that the potential holds (POSTERIOR_SVD)."
+cli_long_flag    = "--std"
+cli_short_flag   = ""
+cli_required     = false
+
+[ALLOWED_KEYS.shuffle]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Randomises the order of the structures before splitting. Each run draws a new random order, and no key or option makes it reproducible."
+cli_long_flag    = "--shuffle"
+cli_short_flag   = ""
+cli_required     = false
+
+[ALLOWED_KEYS.even]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Splits the input data into parts of equal size, one per output file (the first parts take one more structure when the number of structures does not divide evenly)."
+cli_long_flag    = "--even"
+cli_short_flag   = ""
+cli_required     = false
+
+[ALLOWED_KEYS.chunk]
+command_only = true
+INHERIT = ["TYPES.UINTS"]
+description = "Number of structures of each output file, one value per file; the structures past their sum are not written."
+cli_long_flag  = "--chunk"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.percent]
+command_only = true
+INHERIT = ["TYPES.UINTS"]
+description  = "Splits the structures of the input file by percentage, one integer from 1 to 100 per output file. The values must add up to 100."
+cli_long_flag  = "--percent"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.threshold]
+command_only = true
+INHERIT = ["TYPES.DOUBLES"]
+description  = "Largest difference, in Angstrom, in each Cartesian component at which two atom positions count as equal. There is no default: the value depends on how precisely the data were written."
+examples     = ["1e-4"]
+cli_long_flag  = "--threshold"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.close_contact]
+command_only = true
+INHERIT = ["TYPES.DOUBLE"]
+value_format = ["<distance>"]
+description = "Lists every pair of atoms closer than this distance, in Å."
+long_description = """
+tadah analysis dataset_stats lists each pair once, a pair through a periodic
+image included, with its structure (1-based index and label), its atoms and
+their distance; two atoms at one position are listed at distance 0.
+"""
+examples     = ["0.5", "1.0"]
+cli_long_flag  = "--close-contact"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.merge]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Writes the output for all input files to one file, given by a single --outfile, instead of one output file per input file."
+cli_long_flag    = "--merge"
+cli_short_flag   = ""
+default_value      = ["false"]
+cli_required     = false
+
+[ALLOWED_KEYS.uniform]
+command_only = true
+INHERIT = ["TYPES.UINT"]
+description = "Keeps every N-th structure of the dataset, starting with the first."
+long_description = """
+It keeps the structures 1, 1+N, 1+2N, ... of the dataset.
+"""
+examples     = ["10"]
+cli_long_flag  = "--uniform"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.random]
+command_only = true
+INHERIT = ["TYPES.UINT"]
+description = "Keeps N structures drawn at random, each with the same chance."
+long_description = """
+The structures are written in their dataset order, and each run draws anew:
+the generator is seeded at random.
+"""
+examples     = ["5"]
+cli_long_flag  = "--random"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.eshift]
+INHERIT = ["TYPES.DOUBLES"]
+value_type   = ["{STRING DOUBLE}", "{DOUBLE}"]
+value_format = ["<element> <double> [<element> <double> ...]", "<double> [<double> ...]"]
+description = "Reference energy per atom of each element, subtracted from the energy of every structure as the data are loaded."
+long_description = """
+The values are pairs of an element and its energy
+(ESHIFT Nb -10.2 Ta -11.9), or values alone, one per element of the data in
+order of atomic number. ESHIFT suits known reference energies, such as those
+of the isolated atoms; ESHIFT_ATOM and ESHIFT_DBATOM derive them from the
+data. Without a FITMODE block ESHIFT takes precedence over both; beside the
+block, a derivation replaces the ESHIFT of a potential that the
+configuration includes. The potential records the values, and tadah predict
+subtracts them from the data it predicts
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+examples     = ["0.5", "0.5 -0.1", "Nb -10.2 Ta -11.9"]
+cli_long_flag  = "--eshift"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.eshift_atom]
+INHERIT = ["TYPES.BOOL"]
+description = "Derives ESHIFT from the single-atom structures of the data: the mean energy of the isolated atoms of each element."
+long_description = """
+It suits data that hold an isolated-atom structure with an energy for each
+element. Without a FITMODE block an element without one gets 0, with a
+WARNING; ESHIFT takes precedence over it, and it over ESHIFT_DBATOM. Beside
+the block it reads every DATA block that a stage reads as training data.
+The potential records the derived values as its ESHIFT line
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+default_value = ["false"]
+examples     = ["true"]
+cli_long_flag = "--eshift-atom"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.eshift_dbatom]
+INHERIT = ["TYPES.BOOL"]
+description = "Derives ESHIFT by a least-squares fit of a reference energy per element to the energies of the data."
+long_description = """
+It suits data of several compositions without isolated-atom structures.
+Without a FITMODE block ESHIFT and ESHIFT_ATOM take precedence over it.
+There, compositions that do not determine the fit, as for data of one
+composition of two or more elements, give every value 0, with a WARNING.
+Beside the block it reads every DATA block that a stage reads as training
+data. The potential records the derived values as its ESHIFT line
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+default_value = ["false"]
+examples     = ["true"]
+cli_long_flag = "--eshift-dbatom"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.rescale]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description = "Multiplies each basis function that tadah analysis bfunc prints by its cutoff function."
+cli_long_flag    = "--rescale"
+cli_short_flag   = ""
+cli_required     = false
+
+[ALLOWED_KEYS.lscale]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Multiplies positions and cells of the data by this factor as they are loaded; forces are divided by it, stresses by its cube."
+long_description = """
+Energies do not change. A factor a_exp / a_DFT puts the lattice constant of
+the model at the experimental one. The potential records the
+factor, and tadah predict applies it to the data it predicts; pair_style
+tadah does not, so LAMMPS positions are at the scale of the model
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+default_value  = ["1.0"]
+examples       = ["1.0030"]
+cli_long_flag  = "--lscale"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.efilter]
+value_type   = ["DOUBLE DOUBLE"]
+value_format = ["<E_min_per_atom> <E_max_per_atom>"]
+value_N      = [-2, -2]
+description = "Leaves out the structures whose energy per atom is outside [E_min, E_max], in eV."
+long_description = """
+The window applies to the energies of the data as written, before ESHIFT,
+so outliers do not affect ESHIFT_ATOM and ESHIFT_DBATOM. A structure without
+an energy (eweight 0) is not left out for it. tadah predict applies the
+filter only when given --efilter
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+examples       = ["-12.0 -2.0"]
+cli_long_flag  = "--efilter"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.ffilter]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Leaves out the structures in which an atom has a force of magnitude above this value, in eV/Å."
+long_description = """
+It catches unconverged or otherwise broken DFT calculations. A structure
+without forces (fweight 0) is not left out for them. tadah predict applies
+the filter only when given --ffilter
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+examples       = ["20.0"]
+cli_long_flag  = "--ffilter"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.wdbfile]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Priority of each dataset in a fit, one value >= 0 per DBFILE entry."
+long_description = """
+Each value multiplies the priorities of the structures of its dataset
+(:ref:`What a Fit Minimises <fit_objective>`). A value below 1 suits a
+dataset of large residuals, such as hot or strongly compressed structures
+(:ref:`Data that spans a wide range <fit_objective_wide_range>`); 0 leaves
+the dataset out of the fit.
+"""
+examples       = ["1.0 0.5 0.1"]
+cli_long_flag  = "--wdbfile"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.wdbfile_auto]
+INHERIT = ["TYPES.DOUBLE"]
+description  = "Retired: the dataset balance of a fit, which multiplied the priorities of each dataset d by n_d^-a (n_d its number of structures, a the value of the key); WDBFILE replaces it."
+long_description = """
+A reader of a potential refuses a potential that contains the key, which
+tadah upgrade leaves out (:ref:`potential_upgrade`). A fit refuses the key
+and states its conversion. The page
+:ref:`What a Fit Minimises <fit_objective_conversion>` lists the conversions
+of EWEIGHT, FWEIGHT, SWEIGHT, WDBFILE_AUTO and EWEIGHT_TEMP.
+"""
+examples       = []
+cli_long_flag  = "--wdbfile-auto"
+cli_short_flag = ""
+cli_required   = false
+[ALLOWED_KEYS.wdbfile_auto.retired]
+reason = """WDBFILE_AUTO a multiplied the priorities of each dataset by \
+n_d^-a, n_d its number of structures, so a priority in the fit depended on \
+how many structures each dataset had."""
+replacement = "WDBFILE, a priority for each dataset"
+conversion = """Each WDBFILE value (1 for every dataset without WDBFILE) \
+multiplied by n_d^-a, n_d the number of structures of dataset d after \
+EFILTER and FFILTER, gives the same fit. For WDBFILE_AUTO 0, deleting the \
+line converts it (WDBFILE as it is). A retrain does not read a potential's \
+WDBFILE line: the WDBFILE values of a potential (those converted, or those \
+of its WDBFILE line) go into the DATA block of a configuration that \
+includes the potential with CONFIG. Under M_KRR implementation 2 (MODEL \
+M_KRR <kernel> 2), whose solve read no priority, deleting the line converts \
+it, and ESIGMA 1000, or LAMBDA times 10^6 with ESIGMA 1, gives the solve \
+(K + LAMBDA I) w = t."""
+
+[ALLOWED_KEYS.eweight_temp]
+INHERIT = ["TYPES.DOUBLE"]
+description  = "Retired: the Boltzmann factor on the energy priority of each structure in a fit; no key converts it, and the priorities of the data take its place."
+long_description = """
+A reader of a potential refuses a potential that contains the key, which
+tadah upgrade leaves out (:ref:`potential_upgrade`). A fit refuses the key
+and states its conversion. The page
+:ref:`What a Fit Minimises <fit_objective_conversion>` lists the conversions
+of EWEIGHT, FWEIGHT, SWEIGHT, WDBFILE_AUTO and EWEIGHT_TEMP.
+"""
+examples       = []
+cli_long_flag  = "--eweight-temp"
+cli_short_flag = ""
+cli_required   = false
+[ALLOWED_KEYS.eweight_temp.retired]
+reason = """EWEIGHT_TEMP T multiplied the energy priority of each structure \
+by exp(-(E/N - E_min)/(kB T)), which reads energy above the lowest as heat: \
+compressed or strained structures, high in energy but cold, got almost no \
+priority."""
+replacement = "the priorities of the data: WDBFILE for each dataset, and the eweight of each structure in its data file"
+conversion = """No key converts it. WDBFILE gives each dataset its \
+priority, and the eweight of a structure in its data file the priority of \
+its energy."""
+unconverted = true
+
+[ALLOWED_KEYS.zero_com_force]
+INHERIT = ["TYPES.BOOL"]
+description = "Subtracts the mean force of each structure from the forces of its atoms, so that each structure has zero net force."
+long_description = """
+It removes the net force that numerical errors of a DFT calculation leave,
+such as an incomplete self-consistency. tadah predict applies it only when
+given --zero-com-force
+(:ref:`Load-time data transforms <load_transforms>`).
+"""
+default_value  = ["false"]
+examples       = ["true"]
+cli_long_flag  = "--zero-com-force"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.no_eshift]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description = "tadah predict subtracts no ESHIFT from the reference energies of the data, neither the potential's nor that of --eshift."
+long_description = """
+It suits a dataset already at the energy reference of the model; the
+energies of the model do not change.
+"""
+default_value  = ["false"]
+examples       = ["true"]
+cli_long_flag  = "--no-eshift"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.no_lscale]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description = "tadah predict applies no LSCALE to the data, neither the potential's nor that of --lscale."
+long_description = """
+It suits a dataset already at the length scale of the model.
+"""
+default_value  = ["false"]
+examples       = ["true"]
+cli_long_flag  = "--no-lscale"
+cli_short_flag = ""
+cli_required   = false
+
+[ALLOWED_KEYS.range]
+command_only = true
+value_type   = ["DOUBLE DOUBLE INT"]
+value_format = ["<START> <STOP> <NPOINTS>"]
+value_N      = [-3,-3]
+description  = "Points at which the output is evaluated and written: NPOINTS points from START to STOP."
+examples     = ["0.1 9.5 100"]
+cli_long_flag  = "--range"
+cli_short_flag = "-r"
+cli_required     = false
+
+[ALLOWED_KEYS.ATOM]
+INHERIT = ["TYPES.STRINGS"]
+names = true
+value_format = ["<element> ...>"]
+value_N      = [-118]
+description = "Chemical elements of the potential, one symbol each, in order of atomic number."
+long_description = """
+Without an ATOM line tadah train takes the elements of the training
+datasets; an ATOM line lists exactly those elements. A nested fit whose
+stage 1 reads no training data (TRAINING NONE) needs an ATOM line.
+"""
+examples     = ['"Kr"']
+cli_long_flag  = "--atom"
+cli_short_flag = "-a"
+cli_required     = false
+
+[ALLOWED_KEYS.atompair]
+command_only = true
+INHERIT = ["TYPES.STRINGS"]
+names = true
+value_format = ["<element1> <element2>"]
+value_N      = [-2]
+description  = "Pair of chemical elements."
+examples     = ['"Kr Kr"']
+cli_long_flag  = "--atompair"
+cli_short_flag = "-a"
+cli_required     = false
+
+[ALLOWED_KEYS.WATOM]
+names = true
+value_type   = ["{STRING STRING DOUBLE} ", "{DOUBLE}"]
+value_format = ["{<element> <element> <weight>}", "{<weight>}"]
+value_N = [-118]
+description = "Pair weights of the descriptors, per species or per element pair."
+long_description = """
+Two formats are accepted:
+
+- Per species, parallel to ATOM: WATOM w1 w2 ...; the weight of a pair is
+  the geometric mean, w(Zi,Zj) = sqrt(wi*wj).
+- Explicit pair triples: WATOM sym1 sym2 val sym1 sym2 val ...; each sets
+  w(sym1,sym2) = w(sym2,sym1) = val.
+
+Every descriptor reads it but D2_EAM and DM_EAM, which take their functions
+from the SETFL file, and the dummies D2_Dummy and DM_Dummy. Without a WATOM
+line, tadah train gives each species its atomic number Z.
+"""
+examples = ['1.0 1.5', 'Kr Kr 0.5', 'Kr Kr 0.5 Ar Ar 0.8 Kr Ar 0.6']
+
+[ALLOWED_KEYS.error]
+INHERIT = ["TYPES.BOOL"]
+description  = "Retired: the key of --error of tadah predict and tadah properties pairwise; the uncertainty output of SIGMA is removed."
+long_description = """
+tadah predict and tadah properties pairwise refuse --error with the reason
+of the option (tadah explain predict.error, tadah explain
+properties.pairwise.error). A configuration
+with an ERROR line loads with one notice; a fit refuses it until the line
+is deleted. A reader of a potential refuses a potential with the line,
+which tadah upgrade leaves out (:ref:`potential_upgrade`).
+"""
+examples = []
+default_value = []
+cli_long_flag    = "--error"
+cli_short_flag   = ""
+cli_required     = false
+[ALLOWED_KEYS.error.retired]
+reason = """ERROR, the key of --error, asked tadah predict and tadah \
+properties pairwise for errors computed from SIGMA. The errors computed from \
+SIGMA were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the line converts it: no command reads it, and \
+the fit is unaffected."""
+by_deletion = true
+
+[ALLOWED_KEYS.quantity]
+INHERIT = ["TYPES.STRING"]
+description  = "Retired: a key that no command read."
+long_description = """
+tadah train wrote a QUANTITY line into the potential when its configuration
+set the key. A configuration with a QUANTITY line loads with one notice;
+a fit refuses it until the line is deleted. A reader of a potential refuses
+a potential with the line, which tadah upgrade leaves out
+(:ref:`potential_upgrade`).
+"""
+examples = []
+[ALLOWED_KEYS.quantity.retired]
+reason = """QUANTITY was read by no command; tadah train wrote it into a \
+potential when a configuration set it."""
+replacement = "nothing"
+conversion = """Deleting the line converts it: no command reads it, and \
+the fit is unaffected."""
+by_deletion = true
+
+[ALLOWED_KEYS.type]
+command_only = true
+INHERIT = ["TYPES.STRINGS"]
+description  = "Generic types."
+cli_long_flag  = "--type"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.DIMER]
+value_type = ['BOOL DOUBLE BOOL']
+value_format = ['<boolean> <double> <boolean>']
+default_value = ["false", "0", "false"]
+value_N = [-3]
+description = "Rigid-dimer model of two diatomic molecules: on or off, the bond length (Å), and whether the distance within a molecule enters the descriptors."
+long_description = """
+A structure holds four atoms: atoms 1 and 2 form one molecule and atoms 3
+and 4 the other; pair_style tadah evaluates systems of more molecules
+(:ref:`DIMER potentials <lammps_dimer>`). A structure is refused when it
+holds another number of atoms, when the bond of a molecule is more than
+0.1 Å from the bond length, or when the centre of a molecule is within the
+largest cutoff less the bond length of the centre of a periodic image of
+either molecule. Outside LAMMPS the potential gives the energy alone, and a
+request for its forces or stresses is refused: they come from pair_style
+tadah. Every atom is evaluated as Z=1, whatever its element, so the
+TYPE2B and TYPEMB lines name the element pair as * *
+(TYPE2B D2_Blip 4 4 * * for example), and every pair takes the weight of
+the H-H pair, 1 unless WATOM sets one.
+"""
+examples = ['true 1.104 true']
+
+[ALLOWED_KEYS.ESIGMA]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["1"]
+description = "Energy error scale of a fit, in meV/atom (> 0)."
+long_description = """
+The energy residual of each structure, per atom (ENORM ATOM) or per
+sqrt(atom) (ENORM SQRT, ESIGMA then in meV per sqrt(atom)), is divided by
+ESIGMA. A smaller ESIGMA pulls the fit towards the energies, away from the
+forces and stresses. The page :ref:`What a Fit Minimises <fit_objective>`
+gives the sum a fit minimises.
+"""
+examples = ["1", "0.25"]
+
+[ALLOWED_KEYS.FSIGMA]
+value_type = ["DOUBLE", "DOUBLE DOUBLE"]
+value_format = ["<a>", "<a> <b>"]
+value_N = [-2]
+default_value = ["0.1", "0"]
+description = "Force error scale of a fit, in eV/Å: <a> [<b>], a > 0 and b >= 0."
+long_description = """
+With FORCE true it is the error scale of each force component: a is its
+absolute part, and b, 0 by default, its part relative to the root mean
+square of the structure's own reference force components, so b > 0 gives a
+structure of large forces a larger error scale. The page
+:ref:`What a Fit Minimises <fit_objective>` gives how the two parts combine
+and the sum a fit minimises.
+"""
+examples = ["0.1", "0.1 0.05"]
+
+[ALLOWED_KEYS.SSIGMA]
+value_type = ["DOUBLE", "DOUBLE DOUBLE"]
+value_format = ["<a>", "<a> <b>"]
+value_N = [-2]
+default_value = ["0.5", "0"]
+description = "Stress error scale of a fit, in GPa: <a> [<b>], a > 0 and b >= 0."
+long_description = """
+With STRESS true it is the error scale of each entry of a stress tensor: a
+is its absolute part, and b, 0 by default, its part relative to the root
+mean square of the nine entries of the structure's own reference stress.
+The page :ref:`What a Fit Minimises <fit_objective>` gives how the two
+parts combine and the sum a fit minimises.
+"""
+examples = ["0.5", "0.5 0.02"]
+
+[ALLOWED_KEYS.ENORM]
+INHERIT = ["TYPES.STRING"]
+value_format = ["ATOM|SQRT"]
+allowed_values = ["ATOM", "SQRT"]
+default_value = ["ATOM"]
+description = "How a fit scales the energy residual of a structure of N atoms: by 1/N (ATOM) or by 1/sqrt(N) (SQRT)."
+long_description = """
+ATOM makes ESIGMA an error scale per atom: cells of any size are fitted to
+the same accuracy per atom. SQRT, the rule of independent errors of the
+atoms, makes ESIGMA an error scale per sqrt(atom), so the energy of a larger
+cell weighs more. Forces and stresses are not affected. The page
+:ref:`What a Fit Minimises <fit_objective>` gives the sum a fit minimises.
+"""
+examples = ["ATOM", "SQRT"]
+
+[ALLOWED_KEYS.ENERGY]
+INHERIT = ["TYPES.BOOL"]
+default_value = ["true"]
+description = "Includes energies in a fit."
+long_description = """
+ENERGY false fits forces or stresses only (FORCE or STRESS true). An
+eweight of 0 in the data file leaves out the energy of that one structure
+instead. The page :ref:`What a Fit Minimises <fit_objective>` gives the sum
+a fit minimises.
+"""
+examples = ["true", "false"]
+
+[ALLOWED_KEYS.EWEIGHT]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Retired: the energy weight of a fit (ESIGMA and ENERGY replace it)."
+long_description = """
+A reader of a potential refuses a potential that contains the key, which
+tadah upgrade leaves out (:ref:`potential_upgrade`). A fit refuses the key
+and states its conversion. The page
+:ref:`What a Fit Minimises <fit_objective_conversion>` lists the conversions
+of EWEIGHT, FWEIGHT, SWEIGHT, WDBFILE_AUTO and EWEIGHT_TEMP.
+"""
+examples = []
+[ALLOWED_KEYS.EWEIGHT.retired]
+reason = """EWEIGHT multiplied the squared residual of the total energy of \
+each structure, so one value meant a different accuracy for cells of \
+different sizes."""
+replacement = "ESIGMA, the energy error scale per atom in meV/atom (ENERGY false for EWEIGHT 0)"
+conversion = """For cells of N atoms, ESIGMA = 1000/(N sqrt(EWEIGHT)) \
+meV/atom gives the same fit. For cells of different sizes, ESIGMA = \
+1000/sqrt(EWEIGHT) with the eweight of each structure in the data file \
+multiplied by N^2 reproduces the objective of the fit with EWEIGHT. \
+EWEIGHT 0 (no energies in the fit) is ENERGY false. Under M_KRR \
+implementation 2 (MODEL M_KRR <kernel> 2), whose solve did not read \
+EWEIGHT, deleting the line converts it, and ESIGMA 1000, or LAMBDA times 10^6 with ESIGMA 1, gives the \
+solve (K + LAMBDA I) w = t."""
+
+[ALLOWED_KEYS.FWEIGHT]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Retired: the force weight of a fit (FSIGMA replaces it)."
+long_description = """
+A reader of a potential refuses a potential that contains the key, which
+tadah upgrade leaves out (:ref:`potential_upgrade`). A fit refuses the key
+and states its conversion. The page
+:ref:`What a Fit Minimises <fit_objective_conversion>` lists the conversions
+of EWEIGHT, FWEIGHT, SWEIGHT, WDBFILE_AUTO and EWEIGHT_TEMP.
+"""
+examples = []
+[ALLOWED_KEYS.FWEIGHT.retired]
+reason = """FWEIGHT multiplied the squared residual of each force \
+component, a number without a unit an accuracy could be read in."""
+replacement = "FSIGMA, the force error scale in eV/Å (FORCE false for FWEIGHT 0)"
+conversion = """FSIGMA = 1/sqrt(FWEIGHT) eV/Å gives the same fit. With FORCE \
+false, deleting the line converts it (FSIGMA keeps its default). FWEIGHT 0 \
+(no forces in the fit) is FORCE false."""
+
+[ALLOWED_KEYS.SWEIGHT]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Retired: the stress weight of a fit (SSIGMA replaces it)."
+long_description = """
+A reader of a potential refuses a potential that contains the key, which
+tadah upgrade leaves out (:ref:`potential_upgrade`). A fit refuses the key
+and states its conversion. The page
+:ref:`What a Fit Minimises <fit_objective_conversion>` lists the conversions
+of EWEIGHT, FWEIGHT, SWEIGHT, WDBFILE_AUTO and EWEIGHT_TEMP.
+"""
+examples = []
+[ALLOWED_KEYS.SWEIGHT.retired]
+reason = """SWEIGHT multiplied the squared residual of each of the six \
+stress entries xx, xy, xz, yy, yz and zz, in eV/Å^3, so a shear cost \
+depended on the orientation of the cell."""
+replacement = "SSIGMA, the stress error scale in GPa (STRESS false for SWEIGHT 0)"
+conversion = """SSIGMA = 160.2/sqrt(SWEIGHT) GPa gives the diagonal \
+entries (xx, yy, zz) the same weight; a fit counts each off-diagonal entry \
+twice (the nine entries of the tensor), so the conversion is exact for the \
+diagonal only. With STRESS false, deleting the line converts it (SSIGMA \
+keeps its default). SWEIGHT 0 (no stresses in the fit) is STRESS false."""
+
+[ALLOWED_KEYS.POTENTIAL_FORMAT]
+INHERIT = ["TYPES.INT"]
+# No default: the parse of the library reads a file without the line as
+# well, and a reader of a potential refuses it (CORE's
+# CoreUserConfigParser::set_potential_reading). The parser refuses a value
+# other than 1 (allowed_values takes a STRING key alone) and stores
+# nothing; every potential writer writes the line first (CORE's
+# Context::write_potential).
+value_format = ["1"]
+description = "The format of a potential file, on its first line: 1, the format of every potential that tadah writes."
+long_description = """
+Every reader of a potential, pair_style tadah among them, refuses a
+potential file without the line and a format other than 1. A potential
+with the line holds the keys of its model alone: a reader refuses a line of
+another key. tadah upgrade writes a potential file without the line
+in this format (:ref:`potential_upgrade`).
+"""
+examples = ["1"]
+
+[ALLOWED_KEYS.WEIGHTS]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Fitted coefficients of the model, which tadah train writes into the potential."
+long_description = """
+A training configuration needs no WEIGHTS line: a fit replaces them, so a
+configuration that includes a potential with CONFIG retrains it
+(:ref:`Retraining from a potential <retrain_from_potential>`).
+"""
+examples = ["0.12 1.2 0.3"]
+
+[ALLOWED_KEYS.SIGMA]
+value_type = ["INT {DOUBLE}"]
+value_format = ["<integer> <double> ..."]
+value_N = [-2147483647]
+description = "The matrix tadah train wrote for an OALGO 3 fit (deprecated: a reader of a potential and a fit refuse it)."
+examples = []
+[ALLOWED_KEYS.SIGMA.deprecated]
+reason = """SIGMA was computed with a transposed formula and without the noise variance: it is not the covariance of the coefficients, and only its diagonal and the magnitudes of its entries survive, not the signs of its off-diagonal entries, the quadratic form or the noise scale. A configuration that has it loads, and its value is ignored. A reader of a potential refuses a potential that has it, which tadah upgrade leaves out. A fit refuses it. The errors computed from SIGMA were not standard deviations, which tadah predict --std reports for a potential fitted with POSTERIOR true."""
+replacement = "POSTERIOR true"
+ignored = true
+
+[ALLOWED_KEYS.WCOV]
+value_type = ["INT {DOUBLE}"]
+value_format = ["<N> <double> ..."]
+value_N = [-2147483647]
+description = "Retired: a key that no release of Tadah! wrote or read; the uncertainty output of SIGMA is removed."
+long_description = """
+A line of N, then N×N numbers. A configuration that has it loads, with one
+notice; a fit refuses it until the line is deleted. A reader of a potential
+refuses a potential that has it, which tadah upgrade leaves out.
+"""
+examples = []
+[ALLOWED_KEYS.WCOV.retired]
+reason = """No release of Tadah! wrote or read WCOV. The errors computed \
+from SIGMA were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the line converts it: no prediction reads it, and \
+the fit is unaffected."""
+by_deletion = true
+
+[ALLOWED_KEYS.WNOISE]
+names = true
+value_type = ["{STRING DOUBLE}"]
+value_format = ["<type> <variance> ..."]
+value_N = [-2147483647]
+description = "Retired: a key that no release of Tadah! wrote or read; the uncertainty output of SIGMA is removed."
+long_description = """
+Pairs of a word, E, F or S, and a number. A configuration that has it
+loads, with one notice; a fit refuses it until the line is deleted. A
+reader of a potential refuses a potential that has it, which tadah upgrade
+leaves out.
+"""
+examples = []
+[ALLOWED_KEYS.WNOISE.retired]
+reason = """No release of Tadah! wrote or read WNOISE. The errors computed \
+from SIGMA were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the line converts it: no prediction reads it, and \
+the fit is unaffected."""
+by_deletion = true
+
+[ALLOWED_KEYS.NSTDEV]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Standard deviation of each descriptor component, which a fit with NORM true writes into the potential."
+
+[ALLOWED_KEYS.NMEAN]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Mean of each descriptor component, which a fit with NORM true writes into the potential."
+long_description = """
+A non-linear model reads NMEAN and NSTDEV when it predicts; a linear model
+does not. A fit computes them and does not read them from its
+configuration.
+"""
+
+[ALLOWED_KEYS.POSTERIOR_SVD]
+INHERIT = ["TYPES.DOUBLES"]
+description = "The posterior of the linear parameters, which a fit with POSTERIOR true writes into the potential and tadah predict --std reads."
+long_description = """
+Its values, in this order: alpha and beta of the evidence approximation;
+the energy error scale e, ESIGMA in eV; the exponent q of the number of
+atoms N in the error scale e N^q of an energy (1 under ENORM ATOM, 0.5 under
+ENORM SQRT); the number k of the singular directions of the weighted design
+matrix that the fit keeps; their k singular values s_i; then the k
+directions v_i, each with one value per value of WEIGHTS. The covariance of
+WEIGHTS is the sum over i of v_i v_i^T / (alpha + beta s_i^2).
+"""
+examples = []
+
+[ALLOWED_KEYS.BASIS]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Basis vectors of a non-linear M_KRR potential, which a fit writes."
+long_description = """
+SBASIS vectors of the length of the descriptor, one after another, one
+coefficient each. A fit draws its basis anew and does not read them.
+"""
+
+[ALLOWED_KEYS.MPIWPCKG]
+INHERIT = ["TYPES.UINT"]
+description = """Number of structures in one MPI work package of the removed MPI training build."""
+examples = []
+[ALLOWED_KEYS.MPIWPCKG.deprecated]
+reason = """Removed with the MPI training build (TADAH_BUILD_MPI). A configuration that has it loads, and its value is ignored. A reader of a potential refuses a potential that has it, which tadah upgrade leaves out. A fit refuses it."""
+ignored = true
+
+[ALLOWED_KEYS.MBLOCK]
+INHERIT = ["TYPES.UINT"]
+description = """ScaLAPACK row block size MB of the removed MPI training build."""
+examples = []
+[ALLOWED_KEYS.MBLOCK.deprecated]
+reason = """Removed with the MPI training build (TADAH_BUILD_MPI). A configuration that has it loads, and its value is ignored. A reader of a potential refuses a potential that has it, which tadah upgrade leaves out. A fit refuses it."""
+ignored = true
+
+[ALLOWED_KEYS.NBLOCK]
+INHERIT = ["TYPES.UINT"]
+description = """ScaLAPACK column block size NB of the removed MPI training build."""
+examples = []
+[ALLOWED_KEYS.NBLOCK.deprecated]
+reason = """Removed with the MPI training build (TADAH_BUILD_MPI). A configuration that has it loads, and its value is ignored. A reader of a potential refuses a potential that has it, which tadah upgrade leaves out. A fit refuses it."""
+ignored = true
+
+[ALLOWED_KEYS.FIXWEIGHT]
+INHERIT = ["TYPES.DOUBLES"]
+description = "Values at which the fit holds the coefficients that FIXINDEX names."
+long_description = """
+The i-th value fixes the coefficient of the i-th index of FIXINDEX; the
+other coefficients are fitted to what remains of the targets.
+
+A training configuration refuses a FIXWEIGHT line: the values of the line
+FIX WEIGHTS (<indices>) <value> ... of a stage hold the coefficients of its
+indices, one value for each index.
+"""
+examples = ["0.12 1.0 2.00"]
+
+[ALLOWED_KEYS.FIXINDEX]
+value_type   = ["{INDEX_PATTERN}"]
+value_format = ["<index>[,<index>...]", "<start>-<stop>", "<start>-<stop>:<step>"]
+value_N      = [-2147483647]
+description = "Indices of the coefficients that the fit holds at their FIXWEIGHT values."
+long_description = """
+1-based positions among the coefficients of the model: single indices,
+ranges start-stop and intervals start-stop:step, separated by commas or
+spaces (FIXINDEX 13,14 is FIXINDEX 13 14). The fixed coefficients leave the
+fit. A fit refuses FIXINDEX with NORM true and with FORM KERNEL.
+
+A training configuration refuses a FIXINDEX line: the line FIX WEIGHTS
+(<indices>) <value> ... of a stage holds the coefficients of its indices at
+its values, one for each index.
+
+With BIAS true and N species the intercepts come first: coefficients 1 to N,
+in ATOM order, for a linear model (BF_Linear, Kern_Linear) and for
+BF_Expand, whose descriptor coefficients follow from N+1; the products (k,k)
+for BF_Polynomial2
+(coefficients 1 and DSIZE+1 for two species); coefficients 1 to N, the
+intercept basis vectors, for a dot-product kernel (Kern_Quadratic, Kern_LQ,
+Kern_Polynomial, Kern_Sigmoid). tadah train warns when a FIX line holds
+coefficients of a model with BIAS true and two or more species, naming its
+intercept coefficients.
+"""
+examples     = ["1,3,5", "1-4,7,9", "1-10:2"]
+
+[ALLOWED_KEYS.option]
+command_only = true
+description = "Name that tadah explain describes: a command, an option of a command, a configuration key or an algorithm of a solver."
+value_type   = ["STRING"]
+value_format = ["<arg>"]
+value_N      = [1]
+cli_long_flag  = "OPTION"
+examples     = ["train", "data.merge"]
+
+[ALLOWED_KEYS.append]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Appends the output to each file given with --outfile instead of replacing its content."
+cli_long_flag  = "--append"
+cli_short_flag = ""
+cli_required     = false
+cli_needs = ["outfile"]
+
+[ALLOWED_KEYS.bondenergy]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Calculates bond energy instead of per atom value."
+cli_long_flag  = "--bondenergy"
+cli_short_flag = ""
+cli_required     = false
+
+[ALLOWED_KEYS.derivative]
+command_only = true
+INHERIT = ["TYPES.BOOL"]
+description  = "Writes the first derivative of each basis or cutoff function with respect to its argument instead of its value."
+cli_long_flag  = "--derivative"
+cli_short_flag = ""
+cli_required     = false
+
+
+###############################################################################
+# Blueprint for Internal Keys (INTERNAL_KEYS) Loaded as defaults on request
+###############################################################################
+[INTERNAL_KEYS.DSIZE]
+INHERIT = ["TYPES.UINT"]
+default_value = ["0"]
+description = """The total size of the descriptor: one intercept column per ATOM species when BIAS is true, then the two-body and the many-body descriptors."""
+value_N = [1]
+
+[INTERNAL_KEYS.RCUTMAX]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0.0"]
+description = """Maximum cutoff for all descriptors. Calculated from the cutoff of the individual descriptors."""
+value_N = [1]
+
+[INTERNAL_KEYS.RCUT2BMAX]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0.0"]
+description = """Maximum cutoff for two-body descriptors. Calculated from the cutoff of the individual descriptors."""
+value_N = [1]
+
+[INTERNAL_KEYS.RCUTMBMAX]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0.0"]
+description = """Maximum cutoff for many-body descriptors. Calculated from the cutoff of the individual descriptors."""
+value_N = [1]
+
+[INTERNAL_KEYS.LAMBDA_CV]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = []
+description = """The LAMBDA that FIT LAMBDA chose by LAMBDA_CRITERION GCV or LOO, the root mean square of the cross-validation residuals of the weighted rows there, and -1, 0 or 1 for a LAMBDA at the low end of the searched range, inside it or at its high end."""
+value_N = [-3]
+
+[INTERNAL_KEYS.ESTDEV]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0"]
+description = """Energy standard deviation."""
+value_N = [1]
+
+[INTERNAL_KEYS.FSTDEV]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0"]
+description = """Force standard deviation."""
+value_N = [1]
+
+[INTERNAL_KEYS.SSTDEV]
+INHERIT = ["TYPES.DOUBLE"]
+default_value = ["0", "0", "0", "0", "0", "0"]
+description = """Stress standard deviation."""
+value_N = [-6]
+
+###############################################################################
+# Task Blueprint (TASKS)
+###############################################################################
+# Each [TASKS.*] table is a command. Its help fields, in the order the
+# command-line help (tadah CMD -h), tadah explain CMD and the CLI page show
+# them, each as a section, and nothing for a field that is not set:
+# - description: one sentence, what the command does (required).
+# - long_description: general text, a few sentences.
+# - input: what the command reads, with the units it expects.
+# - output: what it writes, with format and units.
+# - behaviour: the command's own special cases, warnings and errors, grouped.
+# - examples: command lines that run the command.
+# Besides these a table holds keys (its options), groups (its option groups)
+# and the tables of its own commands ([TASKS.data.convert]). Loading the
+# blueprint refuses any other field, naming it.
+
+[TASKS.train]
+description = "Fits a potential to the datasets of a training configuration."
+long_description = """
+Fits the coefficients of the model that the training configuration defines
+to the datasets of its FITMODE block: their energies, and their forces and
+stresses with FORCE true and STRESS true in the OBJECTIVE block of STAGE1.
+
+A FITMODE block with STRATEGY NFP runs nested fitting. The solver of STAGE2
+fits the values that its FIT lines name. Each evaluation fits the
+coefficients as STAGE1 says and scores the potential with the loss terms of
+STAGE2.
+
+OUTPUT, BOUTPUT, QFLUSH, DIGITS, DUMP and BDUMP directly in FITMODE set the
+output files of the evaluations. A line of one in STAGE2 holds for that
+stage in place of the line in FITMODE, and the line KEY NONE there, such as
+DUMP NONE, gives the stage the default of the key.
+
+Without a loss term in its OBJECTIVE block, STAGE2 scores the RMSE on its
+validation data of each quantity that STAGE1 fits, with the loss-term weight
+one over the square of its error scale in STAGE1 (PC_ERMSE 0 1 for ESIGMA
+1); its VALIDATION line is then required, and ENORM SQRT in STAGE1 is
+refused. Without LIB and ALGO, STAGE2 runs NLOPT:LN_BOBYQA with MAXEVAL 25
+for each fitted value and STEP 0.25.
+
+Without OMP_NUM_THREADS, the run takes one OpenMP thread for each core that
+it may use; the variable sets their number, but not the workers of a nested
+fit, which WORKERS sets (the section OpenMP threads of the page Installation
+of the documentation).
+"""
+input = """
+A training configuration (-c): the model, its descriptors and a FITMODE
+block, whose DATA blocks list the datasets (DBFILE) in the Tadah! dataset
+format.
+"""
+output = """
+A potential file (-o). Its training record ends with the balance table of
+the fit, which is also printed unless -v 0 is given (the page The Balance
+Table of the documentation). The record holds the FITMODE block as the
+run resolved it, every setting with its value.
+
+With STRATEGY NFP, the potential is that of the best evaluation, and the
+run writes the files of a run of nested fitting (the page Output Files of
+the documentation). An earlier file at the name of the potential stays
+until the first potential of the run replaces it.
+"""
+behaviour = """
+WARNING: when the configuration includes a potential with CONFIG (a
+retrain), the key lines that the potential keeps of the run that wrote it
+(the settings of that run and the preparation of its data) are not read;
+the warning names those not at their default. Its FIXINDEX and FIXWEIGHT
+lines are not read either. The warning names those that held linear
+parameters that no FIX line holds, with the FIX WEIGHTS line that holds
+them.
+
+ERROR: a configuration without a FITMODE block is refused, and so is its
+dry run. The message names the lines of the configuration that are keys
+of the block. Standard output receives the configuration with the block,
+written from those lines and the options, to be saved as a file and run.
+A configuration that names no datasets and no key of the block describes
+a potential, and nothing is printed.
+
+ERROR: a name on a MODEL, TYPE2B, TYPEMB, RCTYPE2B or RCTYPEMB line that
+is no model, no function of the model, no descriptor or no cutoff
+function is refused. The message names the line and the names that the
+key takes.
+
+ERROR: a configuration with a part below C^3 (a descriptor, cutoff,
+degree or envelope whose energy has no continuous third derivative) is
+refused, in a plain fit and at the start of a nested fit. The message
+names each part, its line and the C^3 form that replaces it. A part that
+a potential included with CONFIG gives is taken, with a warning.
+
+ERROR: an option that sets a key of the configuration (all but -c,
+--dry-run, -o and -v, such as --force) is refused, naming the line to
+write and where it stands, and so is a line of a key of the block outside
+it. An HPOTARGET, VALIDATION or CHECK line outside the block is refused,
+naming what replaces it.
+An output file that the run also reads (the configuration, a file it
+includes with CONFIG, a SETFL file, a dataset or the seed of a METHOD WARM
+line), or that a DATA block names, is refused. So is an output file that
+the run cannot create because its directory does not exist or is not
+writable. With STRATEGY NFP, a run
+with one of the environment variables TADAH_OPTIM_SCALE, TADAH_BUMPGATE,
+TADAH_FAILSCORE_GRADING, TADAH_PC_ISOLATION and TADAH_PC_WORKER_TIMEOUT set
+is refused, naming the line of its key to write. A line of OUTPUT, BOUTPUT, QFLUSH, DIGITS, DUMP
+or BDUMP where no stage makes evaluations (STRATEGY SINGLE, STAGE1) is
+refused. On several MPI ranks, a run is refused unless the solver of its
+last stage uses several ranks; the refusal names those that do.
+A DATA block that no stage reads is refused, and so is a dataset that a
+nested fit reads as training data and as validation data.
+A line of WORKERS, PC_ISOLATION, PC_WORKER_TIMEOUT or HEALTH_LOG where no
+stage makes evaluations (STRATEGY SINGLE) is refused too.
+
+ERROR: an ESHIFT line of the configuration's own files and ESHIFT_ATOM
+true or ESHIFT_DBATOM true, or those two together, are refused. So is a
+derivation of ESHIFT that the training data do not determine: an element
+without an isolated-atom structure under ESHIFT_ATOM, compositions that leave a reference energy open under ESHIFT_DBATOM. A
+derivation that would replace the ESHIFT of an included potential is
+refused while a stage holds linear parameters of that potential.
+
+WARNING: a derivation of ESHIFT replaces the ESHIFT of an included
+potential; the warning names both sets of values.
+
+ERROR: an element of ATOM, given or taken from the training data, that no
+descriptor pairs with an element of ATOM is refused. The potential would
+give its atoms zero force and an energy that does not depend on their
+positions. The message names the element and the TYPE2B and TYPEMB lines,
+or the PAIRS lines of the DESCRIPTOR blocks.
+
+ERROR: training data that hold no structure are refused: datasets without
+one, or whose structures the EFILTER and FFILTER lines of their DATA block
+drop. The message names each dataset, and each filter line with the number
+of structures it drops.
+
+WARNING: after the balance table of a plain fit, when the RMSE of the
+energies, forces or stresses of the training data exceeds the standard
+deviation of their reference values over the same entries, both to the
+digits that the table prints: the fit predicts them worse than their mean.
+The warning gives both numbers, and
+for M_KRR with Kern_RBF, Kern_Polynomial or Kern_Sigmoid the MPARAMS
+values and the median of the scale that the fit prints before its design
+matrix. A quantity without an observation or whose reference values are all
+equal (the forces of perfect cells), a fit without a balance table, and a
+nested fit, give none.
+"""
+examples         = ["tadah train -c config.tadah", "tadah train -c config.tadah --verbose 2 --outfile potential.tadah", "tadah train -c config.tadah --dry-run"]
+[TASKS.train.keys]
+INHERIT          = ["ALLOWED_KEYS.verbose", "ALLOWED_KEYS.force", "ALLOWED_KEYS.stress", "ALLOWED_KEYS.uncertainty", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.lscale", "ALLOWED_KEYS.eshift", "ALLOWED_KEYS.eshift_atom", "ALLOWED_KEYS.eshift_dbatom", "ALLOWED_KEYS.efilter", "ALLOWED_KEYS.ffilter", "ALLOWED_KEYS.wdbfile", "ALLOWED_KEYS.wdbfile_auto", "ALLOWED_KEYS.eweight_temp", "ALLOWED_KEYS.zero_com_force", "ALLOWED_KEYS.dry_run"]
+[TASKS.train.keys.outfile]
+default_value = ["pot_single.tadah"]
+value_N = [1]
+description = "The potential file that tadah train writes; with STRATEGY NFP its default is pot_nfp.tadah."
+value_type   = ["STRING"]
+value_format = ["<file>"]
+[TASKS.train.keys.force]
+description = "Retired: a fit includes forces with the line FORCE true in the OBJECTIVE block of STAGE1."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.force.retired]
+reason = "the file alone states the fit."
+replacement = "the line FORCE true in the OBJECTIVE block of STAGE1"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.stress]
+description = "Retired: a fit includes stresses with the line STRESS true in the OBJECTIVE block of STAGE1."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.stress.retired]
+reason = "the file alone states the fit."
+replacement = "the line STRESS true in the OBJECTIVE block of STAGE1"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.lscale]
+description = "Retired: the length rescale of the data is the line LSCALE, outside FITMODE."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.lscale.retired]
+reason = "the file alone states the fit."
+replacement = "the line LSCALE with its value at the top level of the configuration, outside FITMODE"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.eshift]
+description = "Retired: the reference energies of the elements are the line ESHIFT, outside FITMODE."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.eshift.retired]
+reason = "the file alone states the fit."
+replacement = "the line ESHIFT with its values at the top level of the configuration, outside FITMODE"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.eshift_atom]
+description = "Retired: the line ESHIFT_ATOM true directly in FITMODE derives ESHIFT from the isolated atoms of the data."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.eshift_atom.retired]
+reason = "the file alone states the fit."
+replacement = "the line ESHIFT_ATOM true directly in FITMODE"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.eshift_dbatom]
+description = "Retired: the line ESHIFT_DBATOM true directly in FITMODE derives ESHIFT by a fit to the energies of the data."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.eshift_dbatom.retired]
+reason = "the file alone states the fit."
+replacement = "the line ESHIFT_DBATOM true directly in FITMODE"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.efilter]
+description = "Retired: the energy filter of the data is the line EFILTER in the DATA block of the datasets."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.efilter.retired]
+reason = "the file alone states the fit."
+replacement = "the line EFILTER with its values in the DATA block of the datasets"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.ffilter]
+description = "Retired: the force filter of the data is the line FFILTER in the DATA block of the datasets."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.ffilter.retired]
+reason = "the file alone states the fit."
+replacement = "the line FFILTER with its value in the DATA block of the datasets"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.wdbfile]
+description = "Retired: the priorities of the datasets are the line WDBFILE in their DATA block."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.wdbfile.retired]
+reason = "the file alone states the fit."
+replacement = "the line WDBFILE with its values in the DATA block of the datasets"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.keys.zero_com_force]
+description = "Retired: the line ZERO_COM_FORCE true in the DATA block of the datasets subtracts the mean force of each structure."
+long_description = """
+A command line that gives it is refused, naming the line of its key and its
+block in the configuration.
+"""
+examples = []
+default_value = []
+[TASKS.train.keys.zero_com_force.retired]
+reason = "the file alone states the fit."
+replacement = "the line ZERO_COM_FORCE true in the DATA block of the datasets"
+conversion = """Deleting the option and writing its line in the \
+configuration converts it; for a configuration without a FITMODE block, \
+tadah train prints the configuration with the block and the line."""
+[TASKS.train.groups.input]
+description      = "The training configuration file."
+required_min = 1
+required_max = 1
+[TASKS.train.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.config"]
+
+[TASKS.expand]
+description      = "Expands a tabulated EAM potential in basis functions of Tadah! and writes it as a potential."
+long_description = """
+Expands the pair function, the density and the embedding function of a
+tabulated EAM potential each in uniform quintic B-splines, by a linear
+least-squares fit with no iterative solver: the same table and keys give
+the same potential on every machine. The potential is for tadah predict
+and pair_style tadah.
+
+The fit is accurate on the pair distances and host densities of a lattice
+scan of the crystal (SCAN): the pair function and the density from the
+nearest-neighbour distance at the smallest a/a0 (r_min) to the cutoff, the
+embedding function up to the largest host density of the scan (rho_max).
+Each function takes a number of basis functions up to MAXBASIS by its
+largest errors of value and derivative against the targets that TOLERANCE
+sets, as MAXBASIS states. The embedding function is fitted as LAMMPS
+evaluates it, linearly continued past the table's last density. Below r_min the pair
+function and the density continue smoothly, and beyond 1.25 rho_max the
+embedding function levels off.
+"""
+input = """
+A single-element setfl table (EAM, --eam):
+- pair_style eam/alloy;
+- pair_style eam/fs.
+The crystal of the scan, fcc, bcc or hcp, and its lattice constant come
+from the element line of the table (<Z> <mass> <a0> <lattice>), or from
+LATTICE when that line gives none.
+"""
+output = """
+The potential (OUTFILE, -o; default pot.tadah): the pair term D2_Blip5 and
+one DM_Embed block, whose embedding function is 0 at density 0 and, below
+half the host density at the largest a/a0 of the scan, the quadratic that
+meets the table's value and slope there, not the table. Its energies are
+those of the table less the table's F(0) per atom.
+
+A report: per function, the number of basis functions and the largest
+errors of its value and its derivative on its fitted range, each with its
+target and their ratio, and for an error above its target the smallest and
+the largest r (Å), or density for F, at which it is; the largest energy
+(meV/atom), force (meV/Å, on one displaced atom) and pressure (GPa) error
+of the scan; and whether each check of the shape held.
+"""
+behaviour = """
+ERROR: a funcfl table (pair_style eam), a table of more than one element, a
+table whose header gives no crystal without LATTICE, and LATTICE with a
+table whose header gives one.
+WARNING: a potential that misses TOLERANCE: its energy error per atom
+above the energy tolerance on the scan, naming the a/a0 where it is, or its
+largest error of a force component on one displaced atom of the crystal
+over the scan above the force tolerance; it names the targets of a function
+that no size up to MAXBASIS meets. A check of the shape that fails.
+"""
+examples         = ["tadah expand --eam Cu_zhou.eam.alloy -o pot.tadah", "tadah expand --eam Fe_mm.eam.fs --maxbasis 1024", "tadah expand --eam table.eam.alloy --lattice fcc 3.615", "tadah expand -c expand.cfg"]
+[TASKS.expand.keys]
+INHERIT          = ["ALLOWED_KEYS.verbose", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.scan", "ALLOWED_KEYS.maxbasis", "ALLOWED_KEYS.tolerance", "ALLOWED_KEYS.lattice"]
+[TASKS.expand.keys.outfile]
+default_value = ["pot.tadah"]
+value_N = [1]
+value_type   = ["STRING"]
+value_format = ["<file>"]
+description = "The potential file that `tadah expand` writes."
+[TASKS.expand.keys.lattice]
+description = "The crystal of the lattice scan of `tadah expand` for a table whose header gives none: its lattice and lattice constant."
+long_description = """
+The lattice is fcc, bcc or hcp (with the ideal c/a), and the lattice
+constant, in Å, is > 0. A header gives no crystal when its lattice is none
+of fcc, bcc and hcp or its lattice constant is not positive.
+"""
+[TASKS.expand.groups.input]
+description      = "The EAM table, or a configuration file that names it."
+required_min     = 1
+required_max     = 2
+[TASKS.expand.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.eam", "ALLOWED_KEYS.config"]
+[TASKS.expand.groups.input.keys.eam]
+description    = "The single-element setfl table that `tadah expand` expands (pair_style eam/alloy or eam/fs)."
+cli_long_flag  = "--eam"
+
+[TASKS.export]
+description      = "Writes a linear potential of the EAM form as a setfl file for pair_style eam/alloy or eam/fs."
+long_description = """
+Samples the pair function, the density and the embedding function of a
+potential, for every element of its ATOM key, onto the grids of a setfl
+file, the file that LAMMPS reads with pair_style eam/alloy or eam/fs. In
+LAMMPS the file gives the energies and forces of pair_style tadah but for
+the error of the cubic interpolation between its nodes, which the report
+gives.
+
+The r grid runs from 0 to the largest cutoff of the potential. The density
+grid runs from 0 to RHOMAX or, without it, to the density from which every
+embedding function is constant.
+"""
+input = """
+A potential (-p) of a linear model (BF_Linear or Kern_Linear) with a pair
+term and at most one many-body term of the EAM form (DM_Embed, DM_REAM),
+of any number of elements, with BIAS and NORM true or false.
+"""
+output = """
+The setfl file (-o) for pair_style eam/alloy (STYLE alloy, the default) or
+eam/fs (STYLE fs), with the elements in the order of ATOM. Its header names
+the potential and the grids; each element line gives the mass of the
+element and LATTICE, or 0 none without it. The BIAS energy of an element
+is part of its F, which LAMMPS evaluates for every atom.
+
+A report: the grids, and for each function written, phi of each pair of
+elements, rho and F, the largest error of its derivative as LAMMPS
+interpolates it, relative to the largest magnitude of that derivative: for
+phi and rho from a quarter of the cutoff to the cutoff, for F from the
+third node of the density grid to its end, and for F apart in the first
+two segments of the grid (nearly isolated atoms), where the interpolation
+is least accurate.
+"""
+behaviour = """
+ERROR: a potential without the EAM form: DIMER true, a model other than
+BF_Linear and Kern_Linear, TYPEMB joining several many-body blocks, or a
+many-body term other than DM_Embed and DM_REAM. A density that is negative
+at a node of the r grid (a density of FORM SIGNED, or a negative WATOM).
+STYLE alloy for densities that eam/alloy cannot hold, naming STYLE fs. An
+embedding function of a Gaussian or Knot5 basis without RHOMAX. -o naming
+the file of -p. Nothing is written.
+"""
+examples         = ["tadah export -p pot.tadah -o TaW.eam.alloy", "tadah export -p pot.tadah -o TaW.eam.fs --style fs", "tadah export -p pot.tadah -o Ta.eam.alloy --rhomax 40 --lattice bcc 3.30"]
+[TASKS.export.keys]
+INHERIT          = ["ALLOWED_KEYS.verbose", "ALLOWED_KEYS.potential", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.style", "ALLOWED_KEYS.nr", "ALLOWED_KEYS.nrho", "ALLOWED_KEYS.rhomax", "ALLOWED_KEYS.lattice"]
+[TASKS.export.keys.potential]
+description = "The potential file that `tadah export` reads."
+cli_required = true
+[TASKS.export.keys.outfile]
+value_N = [1]
+value_type   = ["STRING"]
+value_format = ["<file>"]
+description = "The setfl file that `tadah export` writes."
+cli_required = true
+[TASKS.export.keys.lattice]
+description = "The lattice and the lattice constant that `tadah export` writes on every element line of the file."
+long_description = """
+The lattice is fcc, bcc or hcp, and the lattice constant, in Å, is > 0.
+"""
+
+[TASKS.upgrade]
+description      = "Writes a potential file without the line POTENTIAL_FORMAT, or a training configuration, in the current format."
+long_description = """
+Reads a potential file that has WEIGHTS and no line POTENTIAL_FORMAT (-p)
+and writes its model with the line, a training record and the key lines of
+the model; or reads a training configuration (--config) and writes it with
+each deprecated or retired item replaced where a rule converts it. It fits
+nothing.
+"""
+input = """
+A potential file without the line POTENTIAL_FORMAT (-p), or a training
+configuration (--config).
+"""
+output = """
+With -p, the potential (-o): the line POTENTIAL_FORMAT 1, the training
+record and the key lines of the model, value for value, with ESHIFT by
+element, the cutoff of a knot descriptor from its knots (pair_style tadah
+reads the stated cutoff of the file), and EMBF0 ZERO for a DM_REAM
+potential without the line. A DM_REAM potential without RHOFORM, which
+every reader refuses, gets RHOFORM SIGNED, the density form of its fit. A
+deprecated key, value or name whose replacement takes its place with the
+same values is written as its replacement. The record holds the settings
+of the fit that the file gives, as a FITMODE block marked as
+reconstructed, and what the file does not tell.
+
+With # HOT lines (a potential of a nested fit), stage2_hotvar.tadah beside
+the potential, written over when it exists: the file of their --hotvar
+values.
+
+With --config, the configuration (-o): the lines of the file, byte for
+byte, but those of the items that a rule converts. The line of a retired
+key that deleting the line converts, or of a deprecated key whose value is
+ignored, is deleted. A deprecated key, value or name whose replacement
+takes its place with the same values is replaced by it, and the rest of
+its line is kept; a key whose replacement the configuration sets already,
+and an item of a continued line with a word split at its backslash, are
+kept. The lines inside a FITMODE or DESCRIPTOR block and the files that
+CONFIG lines include are not changed.
+
+A report: each item converted, by its line; with -p, each line of the file
+that the potential does not hold, and the reason (a retired key, with its
+conversion; a deprecated key; HPOTARGET, VALIDATION and CHECK); each line
+that it holds with another value or in another form, and each line it
+adds; what the file does not tell, among it the reference of the embedding
+function of a DM_REAM fit without EMBF0, with the line EMBF0 FREE for a
+fit in the raw basis.
+"""
+behaviour = """
+WARNING: with --config, each deprecated or retired item that the
+configuration keeps, with its line and file and what replaces it or its
+conversion, and why an item that a rule converts is kept; those of the
+files that the configuration includes are among them. The configuration
+is written, and the exit status is 1.
+
+ERROR: with -p, a file with the line POTENTIAL_FORMAT, a file without
+WEIGHTS (a configuration), an ESHIFT of values alone without an ATOM line,
+a model that a reader of a potential refuses for another reason than a
+missing RHOFORM, with that reason (a key of no release, the cutoff
+Cut_SinInv, BIAS true with two or more species, a linear model with NORM
+true and BIAS false); with --config, a configuration that tadah train
+refuses as it reads it, with that reason; and -o naming the file that the
+command reads. Nothing is written.
+"""
+examples         = ["tadah upgrade -p old.tadah -o pot.tadah", "tadah upgrade --config old.train -o config.train"]
+[TASKS.upgrade.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.verbose"]
+[TASKS.upgrade.keys.outfile]
+value_N = [1]
+value_type   = ["STRING"]
+value_format = ["<file>"]
+description = "The potential file or the training configuration that `tadah upgrade` writes."
+cli_required = true
+[TASKS.upgrade.groups.input]
+description      = "Either a potential file or a training configuration."
+required_min = 1
+required_max = 1
+[TASKS.upgrade.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.potential", "ALLOWED_KEYS.config"]
+[TASKS.upgrade.groups.input.keys.potential]
+description = "The potential file that `tadah upgrade` reads."
+cli_excludes   = ["config"]
+[TASKS.upgrade.groups.input.keys.config]
+description = "The training configuration that `tadah upgrade` reads."
+cli_excludes   = ["potential"]
+read_as_configuration = false
+
+[TASKS.predict]
+description = "Predicts the energies, forces and stresses of structures with a potential."
+long_description = """
+Computes with a potential the energy of each structure given, and with -F
+and -S its forces and stress. The command takes no configuration file: the
+model is the potential's, as it was fitted. With -A it compares the
+predictions with the reference values of the datasets.
+"""
+input = """
+- a potential file (-p);
+- datasets in the Tadah! dataset format (-d), structure files or database
+  IDs (-s), or both. The structures of -s form one dataset, after those of -d.
+"""
+output = """
+Text files with a header row, then one row per value: an index counted
+from 0 over the file, the reference and the predicted value. Two blank
+lines separate the datasets. The reference values are those of the data
+after the potential's ESHIFT and LSCALE, or --eshift and --lscale.
+
+- energy file: one row per structure, energy per atom in eV; with --std,
+  a fourth column, the standard deviation of the energy per atom in eV;
+- force file (-F): one row per force component, in eV/Å;
+- stress file (-S): six rows per structure (xx, xy, xz, yy, yz, zz), in eV/Å^3.
+
+With -A, a table of the MAE, RMSE and R^2 of the energy per atom
+(meV/atom), of the force components (eV/Å) and of the nine entries of each
+stress tensor (GPa): the column All of every dataset together, then, with
+several datasets, a column per dataset. Lines under the table name the file
+of each column. With --std the table also gives the fractions of the
+reference energies within one and two standard deviations of the
+prediction and the mean of (error / standard deviation)^2, which is 1 for
+deviations that describe the errors.
+"""
+behaviour = """
+With -A, a structure of priority 0 for a quantity (eweight, fweight,
+sweight) is left out of the metrics of that quantity. A metric without a
+value is nan (all three when no structure is measured; R^2 when the
+reference values are all equal), and a note names the dataset.
+
+The standard deviation of --std is that of the reference energy of a
+structure of priority 1: the uncertainty of the linear parameters and the
+noise that the fit estimated. It assumes that the model can represent the
+data, and is too small where it cannot.
+
+ERROR: -F and -S with a DIMER potential are refused. With -A, a dataset
+that --efilter or --ffilter leave without structures is refused, and so is
+a run with -A and -F (-S) in which no dataset has forces (a stress tensor).
+--std with a potential without a POSTERIOR_SVD line is refused.
+"""
+examples         = ["tadah predict -p pot.tadah -s crystal1.cif crystal2.cif --force", "tadah predict -p pot.tadah -d db1.tadah --numeric 12", "tadah predict -p pot.tadah -d db.tadah --stress --outfile predicted_energy.dat predicted_stresses.dat", "tadah predict -p pot.tadah -d db.tadah -A --std"]
+[TASKS.predict.keys]
+INHERIT          = ["ALLOWED_KEYS.potential", "ALLOWED_KEYS.force", "ALLOWED_KEYS.stress", "ALLOWED_KEYS.error", "ALLOWED_KEYS.analytics", "ALLOWED_KEYS.std", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.lscale", "ALLOWED_KEYS.eshift", "ALLOWED_KEYS.efilter", "ALLOWED_KEYS.ffilter", "ALLOWED_KEYS.zero_com_force", "ALLOWED_KEYS.no_lscale", "ALLOWED_KEYS.no_eshift"]
+[TASKS.predict.keys.error]
+description = "Retired: an error computed from SIGMA beside every predicted value; the uncertainty output of SIGMA is removed."
+long_description = """
+A command line that gives it is refused with the reason.
+"""
+examples = []
+default_value = []
+[TASKS.predict.keys.error.retired]
+reason = """tadah predict --error wrote an error computed from SIGMA beside \
+every predicted value (some of the errors negative). The errors computed \
+from SIGMA were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the option converts it: the predictions, and the \
+fit of the potential, are unaffected."""
+[TASKS.predict.keys.analytics]
+cli_excludes = ["structure"]
+[TASKS.predict.keys.lscale]
+# No default for predict: the potential's LSCALE applies to the data
+# predicted, and --lscale replaces it. A default here would be the task's
+# own LSCALE (1.0), which replaced the potential's in PredictEngine's merge.
+default_value = []
+description = "Length rescale of the data predicted, in place of the potential's LSCALE."
+long_description = """
+Positions and cells are multiplied by it, forces divided by it and stresses
+by its cube (LSCALE). Without it the potential's LSCALE applies, and
+--no-lscale cancels both.
+"""
+[TASKS.predict.keys.outfile]
+default_value = ["energy.pred", "forces.pred", "stress.pred"]
+value_N = [-3]
+description = "Files of the prediction: the energy file, then the force file with -F and the stress file with -S; the three names of energy, force and stress files are also taken."
+value_format = ["<energy_file> [<force_file>] [<stress_file>]"]
+[TASKS.predict.groups.input]
+description      = "Input sources for prediction: one or both of the following options:"
+required_min = 1
+required_max = 2
+[TASKS.predict.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile", "ALLOWED_KEYS.structure"]
+[TASKS.predict.groups.input.keys.dbfile]
+cli_needs = ["potential"]
+description = "Datasets whose structures are predicted."
+long_description = ""
+[TASKS.predict.groups.input.keys.structure]
+cli_needs = ["potential"]
+
+[TASKS.data]
+description      = "Dataset management commands."
+
+[TASKS.data.convert]
+description      = "Converts the output files of DFT codes, and extended XYZ files, to a Tadah! dataset."
+long_description = """
+Reads the structures of one or more DFT output files and writes them to
+one dataset, in the order of the files. Each step of a relaxation or of a
+molecular dynamics run is a structure of its own. The format of each file
+is recognised from its content, not from its name.
+"""
+input            = """
+DFT output files (--dft-file), each in the default output units of the
+code that wrote it. Supported formats:
+
+- VASP: OUTCAR, vasprun.xml
+- CASTEP: .castep, .md, .geom
+- extended XYZ, as ASE writes it
+
+An extended XYZ file is in eV and Å. Each frame needs Lattice, the columns
+species and pos of Properties, and free_energy or energy; free_energy is
+read when both are given. A frame may give the column forces or force, and
+stress or virial. The stress is in eV/Å^3, positive under tension, and the
+virial in eV, positive under compression. The name of a value may begin
+with REF, DFT or dft and an underscore (REF_energy, dft_virial), one prefix
+per frame. Stress and virial may be 9 values or 6 in the Voigt order xx yy
+zz yz xz xy.
+
+The two VASP files of a run differ in precision: a vasprun.xml gives
+positions (fractional) and forces with 8 decimals, an OUTCAR positions (Å)
+with 5 and forces with 6. Either file is read in a time that grows with its
+size, so the smaller of two files of very different sizes is read much
+faster.
+"""
+output           = """
+One dataset (-o) in the Tadah! dataset format, one structure per step:
+
+- energy in eV: the free energy F, whose gradient the forces are;
+- positions and lattice vectors in Å;
+- forces in eV/Å;
+- stress in eV/Å^3: the Cauchy stress, positive under tension.
+
+The label of each structure names its file, as given to --dft-file, and
+its step in that file.
+
+A step whose file gives it no stress tensor has stress priority 0, and a
+step without forces (vasprun.xml, .castep, extended XYZ) force priority 0:
+the dataset holds no such data for it.
+"""
+behaviour        = """
+A CASTEP .md or .geom file gives the stress of a run under a hydrostatic
+external pressure. These files do not hold an anisotropic external stress
+in full: they give the stress of such a run offset by its anisotropic part,
+without a message. The .castep file of the run gives that stress.
+
+WARNING: a file that ends inside a step (a run stopped while writing it)
+keeps the steps before that step and skips it, naming the file and the step.
+
+WARNING: the steps of an OUTCAR that VASP's machine-learned force field
+computed are not DFT data and are skipped.
+
+WARNING: a stress (OUTCAR, vasprun.xml, .castep) or forces (vasprun.xml,
+.castep) that cannot be read, such as a number the DFT code wrote as
+asterisks, give the structure stress or force priority 0, naming the file
+and quoting the line. Any other value that cannot be read is an ERROR
+(below).
+
+WARNING: a .md step without a '<-- P' line, or a .geom step without the
+enthalpy on its '<-- E' line, gives no external pressure: its stress is
+left out (stress priority 0), naming the file.
+
+WARNING: an extended XYZ frame whose pbc is F in a direction is read as
+periodic in all three, with the cell of its Lattice, naming the file.
+
+ERROR: a file of no supported format is refused. So is a file with a value
+that cannot be read or a step without an energy, naming the file and the
+line or the step.
+
+ERROR: a .castep file written in other units than CASTEP's defaults is
+refused, naming the line and the unit.
+
+ERROR: an extended XYZ file is refused when a frame has no Lattice, gives
+values under two prefixes (energy and REF_energy), or gives a stress and a
+virial that differ by more than 10^-6 eV/Å^3, naming the file, the frame and
+the line.
+
+ERROR: a conversion whose files give no structure at all is refused,
+naming the files, and writes no dataset.
+
+ERROR: a .md step with a stress tensor and a '<-- P' line is refused when
+its kinetic energy does not match its velocities with the periodic-table
+masses (a run with SPECIES_MASS), naming the file, the frame and the line.
+
+ERROR: a vasprun.xml of a run with a PSTRESS other than 0 is refused when
+the last <scstep> of a calculation holds no energy, or one that differs
+from the calculation's by other than PV, naming the calculation. The
+OUTCAR of the run gives the free energy F.
+"""
+examples         = ["tadah data convert --dft-file run1.outcar -o output.tadah"]
+[TASKS.data.convert.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.append"]
+[TASKS.data.convert.groups.input]
+description      = "Input sources for conversion. One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.convert.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dft-file"]
+[TASKS.data.convert.groups.input.keys.dft-file]
+cli_needs = ["outfile"]
+
+[TASKS.data.print]
+description = "Prints a dataset's summary or its structures."
+long_description = """
+Prints the summary of a dataset: its numbers of structures and atoms, and
+its elements. With --index it prints the structures selected, in the order
+given. The structures of -s are printed one by one, after the output for -d.
+"""
+input = """
+A dataset in the Tadah! dataset format (-d), or structure files or
+database IDs (-s).
+"""
+output = """
+For each structure: its label, priorities, atoms and elements, energy,
+temperature, volume, density (g/cm^3), cell and stress.
+"""
+examples         = ["tadah data print -d dataset.tadah", "tadah data print -s crystal.cif"]
+[TASKS.data.print.keys]
+INHERIT          = ["ALLOWED_KEYS.index", "ALLOWED_KEYS.numeric"]
+[TASKS.data.print.groups.input]
+description      = "Input sources for printing. One of the following options:"
+required_min = 1
+required_max = 2
+[TASKS.data.print.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile", "ALLOWED_KEYS.structure"]
+[TASKS.data.print.groups.input.keys.dbfile]
+# cli_needs = ["index"]
+value_type = ["STRING"]
+value_format = ["<file>"]
+value_N = [1]
+description = "The dataset whose summary is printed, or whose structures --index selects to print."
+long_description = ""
+examples = ["dataset.tadah"]
+[TASKS.data.print.groups.input.keys.structure]
+cli_excludes   = ["index"]
+
+[TASKS.data.write]
+description = "Writes structures to files of another format, one file per structure."
+input = """
+A dataset in the Tadah! dataset format (-d) with the structures --index
+selects, or structure files or database IDs (-s).
+"""
+output = """
+One file per structure (-o), in the format of -f, lengths in Å:
+
+- castep: CASTEP .cell
+- lammps: LAMMPS data file
+- vasp: VASP POSCAR
+
+The LAMMPS data files of one run number the atom types in the alphabetical
+order of the element symbols of all the structures written, and name each
+type in an Atom Type Labels section. The command prints this numbering.
+
+A LAMMPS data file gives the cell as a general triclinic box, in the
+orientation of the dataset. LAMMPS rotates a cell that is not in its own
+orientation, and the atoms with it: the energy and the pressure stay, and
+the positions, forces and pressure tensor that it writes are in the
+rotated frame. A dump writes the positions and forces in the frame of the
+dataset with this line:
+
+    dump_modify <ID> triclinic/general yes
+"""
+behaviour = """
+ERROR: a number of output files other than the number of structures is
+refused. Every structure and output file is checked before the first file
+is written.
+"""
+examples         = ["tadah data write -d dataset.tadah -o output.cell -f castep -i 7"]
+[TASKS.data.write.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.index", "ALLOWED_KEYS.format", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose"]
+[TASKS.data.write.groups.input]
+description      = "Structure sources for writing. One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.write.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile", "ALLOWED_KEYS.structure"]
+[TASKS.data.write.groups.input.keys.dbfile]
+cli_needs = ["outfile", "index", "format"]
+value_type = ["STRING"]
+value_format = ["<file>"]
+value_N = [1]
+description = "The dataset whose structures --index selects to write."
+long_description = ""
+examples = ["dataset.tadah"]
+[TASKS.data.write.groups.input.keys.structure]
+cli_excludes   = ["index"]
+cli_needs = ["outfile", "format"]
+
+[TASKS.data.merge]
+description = "Merges datasets into one dataset."
+input = "Datasets in the Tadah! dataset format (-d)."
+output = "One dataset (-o) with the structures of the input datasets, in their order."
+examples         = ["tadah data merge -d db1.tadah db2.tadah -o merged.tadah"]
+[TASKS.data.merge.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.numeric"]
+[TASKS.data.merge.keys.outfile]
+value_type = ["STRING"]
+value_format = ["<file>"]
+value_N = [1]
+description = "The merged dataset file."
+examples = ["merged.tadah"]
+[TASKS.data.merge.groups.input]
+description      = "Sources for merging. One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.merge.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile"]
+[TASKS.data.merge.groups.input.keys.dbfile]
+cli_needs = ["outfile"]
+description = "Datasets to merge."
+long_description = ""
+
+[TASKS.data.split]
+description = "Splits a dataset into parts, one output dataset each."
+input = "The structures of the datasets given (-d), in order, in the Tadah! dataset format."
+output = """
+One dataset per output file (-o). Exactly one of --even, --chunk and
+--percent sets their sizes. The structures keep their order unless
+--shuffle is given.
+"""
+examples         = ["tadah data split -d db.tadah -o part1.tadah part2.tadah --even"]
+[TASKS.data.split.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.shuffle", "ALLOWED_KEYS.even", "ALLOWED_KEYS.chunk", "ALLOWED_KEYS.percent", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.append"]
+[TASKS.data.split.keys.even]
+cli_excludes = ["chunk", "percent"]
+[TASKS.data.split.keys.chunk]
+cli_excludes = ["even", "percent"]
+[TASKS.data.split.keys.percent]
+cli_excludes = ["even", "chunk"]
+[TASKS.data.split.groups.input]
+description      = "One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.split.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile"]
+[TASKS.data.split.groups.input.keys.dbfile]
+description = "Datasets whose structures are split into parts."
+long_description = ""
+
+[TASKS.data.dedup]
+description = "Removes duplicate structures from datasets."
+long_description = """
+Two structures are the same when their cells agree and each atom matches a
+distinct atom of the same element, in any order and through the periodic
+cell, within --threshold. The first of each set of equal structures is
+kept, in the order of the files.
+
+Each structure is compared with the structures kept before it, until one is
+the same, so the time of a run grows with the square of the number of
+structures. A run of 1415 structures or more prints its progress unless -v 0
+is given: a line as each tenth of the comparisons is done.
+"""
+input = "Datasets in the Tadah! dataset format (-d)."
+output = """
+One dataset per input file (-o), or, with --merge, one dataset of the
+structures kept from all of them.
+"""
+behaviour = """
+ERROR: a comparison with a structure of singular cell (zero or coplanar
+lattice vectors) is refused, naming both structures compared. So is a
+threshold at which two periodic images of one position could both match.
+"""
+examples         = ["tadah data dedup -d db1.tadah db2.tadah -o dedup1.tadah dedup2.tadah --threshold 1e-6", "tadah data dedup -d db1.tadah db2.tadah -o db_merged.tadah --merge --threshold 1e-6"]
+[TASKS.data.dedup.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.threshold", "ALLOWED_KEYS.merge", "ALLOWED_KEYS.append"]
+[TASKS.data.dedup.groups.input]
+description      = "One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.dedup.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile"]
+[TASKS.data.dedup.groups.input.keys.dbfile]
+cli_needs = ["outfile"]
+description = "Datasets whose duplicate structures are removed."
+long_description = ""
+
+[TASKS.data.sample]
+description = "Samples structures from a dataset."
+long_description = """
+Writes a subset of the input structures, selected by exactly one of
+--uniform, --random and --index. --uniform and --random keep their order;
+--index keeps the order given.
+"""
+input = "The structures of the datasets given (-d), in order, in the Tadah! dataset format."
+output = "One dataset (-o)."
+examples         = ["tadah data sample -d full.tadah -o sample.tadah --uniform 10", "tadah data sample -d full.tadah -o sample.tadah --random 100", "tadah data sample -d full.tadah -o sample.tadah -i 1-50,75"]
+[TASKS.data.sample.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.uniform", "ALLOWED_KEYS.random", "ALLOWED_KEYS.index", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.append"]
+[TASKS.data.sample.keys.outfile]
+value_type = ["STRING"]
+value_format = ["<file>"]
+value_N = [1]
+description = "The dataset file of the sampled structures."
+examples = ["sample.tadah"]
+[TASKS.data.sample.keys.uniform]
+cli_excludes = ["random", "index"]
+[TASKS.data.sample.keys.random]
+cli_excludes = ["uniform", "index"]
+[TASKS.data.sample.keys.index]
+cli_excludes = ["random", "uniform"]
+[TASKS.data.sample.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile"]
+[TASKS.data.sample.groups.input.keys.dbfile]
+cli_needs = ["outfile"]
+description = "Datasets whose structures are sampled."
+long_description = ""
+
+[TASKS.data.balance]
+description = "Shifts the energies of datasets by a reference energy per element."
+long_description = """
+Subtracts from the energy of each structure the sum over its atoms of the
+reference energy of their element (--eshift). With --index only the
+structures selected, counted over the input files in order, are shifted;
+the others are written as they are. Forces, stresses and priorities are
+written as they are.
+"""
+input = """
+Datasets in the Tadah! dataset format (-d); reference energies in eV per
+atom (--eshift).
+"""
+output = """
+One dataset per input file (-o), or, with --merge, one dataset of all
+their structures.
+"""
+behaviour = """
+ERROR: a run without --eshift is refused. So is a number of output files
+other than the number of input files (one with --merge).
+"""
+examples         = ["tadah data balance -d db.tadah --eshift -11.86 --outfile shifted.tadah", "tadah data balance -d db1.tadah db2.tadah --eshift -11.86 --merge --outfile shifted.tadah"]
+[TASKS.data.balance.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.eshift", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.append", "ALLOWED_KEYS.merge", "ALLOWED_KEYS.index", "ALLOWED_KEYS.rescale", "ALLOWED_KEYS.threshold", "ALLOWED_KEYS.force", "ALLOWED_KEYS.stress"]
+[TASKS.data.balance.keys.rescale]
+description = "Retired: the rescaling of the priorities of a dataset."
+long_description = """
+A command line that gives it is refused with the reason.
+"""
+examples = []
+default_value = []
+[TASKS.data.balance.keys.rescale.retired]
+reason = """tadah data balance --rescale replaced the priorities \
+(eweight, fweight, sweight) of each structure, 0 included, by the inverse \
+of the magnitude of its total energy, of the sum of its force norms or of \
+its stress norm, and by 1 below --threshold, whatever the accuracy of the \
+data."""
+replacement = "the priorities of the data: the eweight, fweight and sweight of each structure in its data file, and WDBFILE for each dataset"
+conversion = """No option converts it: tadah data balance shifts energies \
+only, and writes the priorities of the structures as they are."""
+[TASKS.data.balance.keys.threshold]
+description = "Retired: the magnitudes below which --rescale set a priority to 1."
+long_description = """
+A command line that gives it is refused with the reason. The option acted
+only with --rescale.
+"""
+examples = []
+default_value = []
+[TASKS.data.balance.keys.threshold.retired]
+reason = """tadah data balance --threshold set the energy per atom, the \
+sum of force norms and the stress norm below which --rescale set a \
+priority to 1."""
+replacement = "the priorities of the data: the eweight, fweight and sweight of each structure in its data file, and WDBFILE for each dataset"
+conversion = """No option converts it: tadah data balance shifts energies \
+only, and writes the priorities of the structures as they are."""
+[TASKS.data.balance.keys.force]
+description = "Retired: the rescaling of the force priorities."
+long_description = """
+A command line that gives it is refused with the reason. The option acted
+only with --rescale.
+"""
+examples = []
+default_value = []
+[TASKS.data.balance.keys.force.retired]
+reason = """tadah data balance --force made --rescale replace the force \
+priority (fweight) of each structure by the inverse of its forces."""
+replacement = "the priorities of the data: the eweight, fweight and sweight of each structure in its data file, and WDBFILE for each dataset"
+conversion = """No option converts it: tadah data balance shifts energies \
+only, and writes the priorities of the structures as they are."""
+[TASKS.data.balance.keys.stress]
+description = "Retired: the rescaling of the stress priorities."
+long_description = """
+A command line that gives it is refused with the reason. The option acted
+only with --rescale.
+"""
+examples = []
+default_value = []
+[TASKS.data.balance.keys.stress.retired]
+reason = """tadah data balance --stress made --rescale replace the stress \
+priority (sweight) of each structure by the inverse of its stress."""
+replacement = "the priorities of the data: the eweight, fweight and sweight of each structure in its data file, and WDBFILE for each dataset"
+conversion = """No option converts it: tadah data balance shifts energies \
+only, and writes the priorities of the structures as they are."""
+[TASKS.data.balance.keys.merge]
+description = "Writes the structures of every input file to one output file."
+[TASKS.data.balance.groups.input]
+description      = "One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.data.balance.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile"]
+[TASKS.data.balance.groups.input.keys.dbfile]
+cli_needs = ["outfile"]
+description = "Datasets whose energies are shifted."
+long_description = ""
+
+
+
+[TASKS.properties]
+description      = "Evaluates physical properties of a potential."
+
+[TASKS.properties.pairwise]
+description = "Computes the energy of a pair of atoms as a function of their distance."
+long_description = """
+Computes with a potential the energy of an isolated pair of the elements of
+--atompair at each distance of --range. For a potential with two-body and
+many-body terms it also computes each term alone.
+"""
+input = "A potential file (-p); distances in Å (--range)."
+output = """
+A text file (-o) with one block per curve: the total, then, for a potential
+with both, the two-body and the many-body term. Each row holds the distance
+in Å, the energy per atom in eV (of the pair with --bondenergy) and, with
+-F, the force on the second atom along the pair axis in eV/Å.
+"""
+behaviour = """
+ERROR: a number of --eshift values other than one (a potential with only
+two-body or only many-body terms) or three (a potential with both) is
+refused.
+"""
+examples = ["tadah properties pairwise -p pot.tadah -o out.txt -r 1 10 100 -a Kr Kr"]
+[TASKS.properties.pairwise.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.range", "ALLOWED_KEYS.atompair", "ALLOWED_KEYS.force", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.error", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.eshift", "ALLOWED_KEYS.bondenergy"]
+[TASKS.properties.pairwise.keys.force]
+description = "Also writes the force on the second atom along the pair axis, beside each energy."
+[TASKS.properties.pairwise.keys.error]
+description = "Retired: an error computed from SIGMA beside every value of the energy curve; the uncertainty output of SIGMA is removed."
+long_description = """
+A command line that gives it is refused with the reason.
+"""
+examples = []
+default_value = []
+[TASKS.properties.pairwise.keys.error.retired]
+reason = """tadah properties pairwise --error wrote an error computed from \
+SIGMA beside every value of the energy curve. The errors computed from SIGMA \
+were not standard deviations."""
+replacement = "nothing"
+conversion = """Deleting the option converts it: the energy curves, and the \
+fit of the potential, are unaffected."""
+[TASKS.properties.pairwise.keys.eshift]
+INHERIT = ["TYPES.DOUBLE"]
+description = "Energy in eV added to the written curve, per atom or per pair with --bondenergy; 0 shifts the curve to 0 at its last point."
+long_description = """
+A potential with two-body and many-body terms takes three values, for the
+total, the two-body and the many-body curve; any other potential takes one.
+"""
+examples = ["0.5", "0.5 0 -0.2"]
+value_N = [-3]
+required_min = 1
+required_max = 3
+
+
+[TASKS.properties.pairwise.groups.input]
+description      = "The potential to evaluate:"
+required_min = 1
+required_max = 1
+[TASKS.properties.pairwise.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.potential"]
+[TASKS.properties.pairwise.groups.input.keys.potential]
+cli_needs = ["outfile", "range", "atompair"]
+
+# [TASKS.properties.ecurve]
+# description      = "Compute energy versus volume/density/pressure curve."
+# long_description = "Compute energy versus volume/density/pressure curve."
+# examples         = ["tadah properties ecurve -s crystal.cif -r 10 100 200 -o evcurve.txt"]
+# [TASKS.properties.ecurve.keys]
+# INHERIT          = ["ALLOWED_KEYS.structure", "ALLOWED_KEYS.range", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose"]
+# [TASKS.properties.ecurve.keys.structure]
+# cli_required = true
+# [TASKS.properties.ecurve.keys.range]
+# cli_required = true
+# [TASKS.properties.ecurve.keys.outfile]
+# cli_required = true
+
+# [TASKS.properties.eos]
+# description      = "Compute Equation of State (stub)."
+# long_description = "Compute Equation of State for a given structure (stub)."
+# examples         = ["tadah properties eos ..."]
+# [TASKS.properties.eos.keys]
+# INHERIT          = ["ALLOWED_KEYS.verbose"]
+
+# [TASKS.properties.defect]
+# description      = "Compute defect formation energies (stub)."
+# long_description = "Compute defect formation energies (stub)."
+# examples         = ["tadah properties defect ..."]
+# [TASKS.properties.defect.keys]
+# INHERIT          = ["ALLOWED_KEYS.verbose"]
+#
+# [TASKS.properties.surface]
+# description      = "Compute surface energies (stub)."
+# long_description = "Compute surface energies (stub)."
+# examples         = ["tadah properties surface ..."]
+# [TASKS.properties.surface.keys]
+# INHERIT          = ["ALLOWED_KEYS.verbose"]
+#
+# [TASKS.properties.mechanics]
+# description      = "Compute bulk modulus and elastic constants (stub)."
+# long_description = "Compute bulk modulus and elastic constants (stub)."
+# examples         = ["tadah properties mechanics ..."]
+# [TASKS.properties.mechanics.keys]
+# INHERIT          = ["ALLOWED_KEYS.verbose"]
+
+[TASKS.analysis]
+description      = "Analysis commands."
+
+[TASKS.analysis.descriptor]
+description = "Computes the descriptors of the atoms of structures with the descriptors of a potential."
+input = """
+A potential file (-p); datasets in the Tadah! dataset format (-d), or
+structure files or database IDs (-s). --index selects structures of one
+dataset.
+"""
+output = """
+One text file per dataset (-o), or one with --merge, each dataset after a
+line that names it. For each structure, after a line with its label: one
+row per atom with the values of its descriptor, and with -F one row per
+neighbour pair and Cartesian direction with the derivatives of the
+descriptor.
+"""
+behaviour = """
+ERROR: --index with more than one dataset is refused. So is a number of
+output files other than the number of datasets (one with --merge),
+more than one output file for -s, and -F with a DIMER potential.
+"""
+examples         = ["tadah analysis descriptor -d dataset.tadah -p pot.tadah -o out.txt --index 1,3,5"]
+[TASKS.analysis.descriptor.keys]
+INHERIT          = ["ALLOWED_KEYS.potential", "ALLOWED_KEYS.outfile", "ALLOWED_KEYS.index", "ALLOWED_KEYS.force", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.merge", "ALLOWED_KEYS.append"]
+[TASKS.analysis.descriptor.keys.force]
+description = "Also writes the derivatives of the descriptor, one row per neighbour pair and Cartesian direction."
+[TASKS.analysis.descriptor.groups.input]
+description      = "Structure source. One of the following options:"
+required_min = 1
+required_max = 1
+[TASKS.analysis.descriptor.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.dbfile", "ALLOWED_KEYS.structure"]
+[TASKS.analysis.descriptor.groups.input.keys.dbfile]
+cli_needs = ["outfile", "potential"]
+description = "Datasets of the structures whose descriptors are computed."
+long_description = ""
+[TASKS.analysis.descriptor.groups.input.keys.structure]
+cli_excludes   = ["index"]
+cli_needs = ["outfile", "potential"]
+
+[TASKS.analysis.dataset_stats]
+description = "Computes statistics of datasets and writes them to a report file."
+long_description = """
+Computes, within the largest cutoff of the configuration: per element pair
+the range, percentiles, histogram and peaks of the distances, per
+element the neighbour-count percentiles, the percentiles of the energy per
+atom and of the force norms, and a material-class label.
+"""
+input = """
+A configuration (-c): its largest cutoff, and its datasets (each DATA block
+of a FITMODE block; else DBFILE and STRUCTURE) unless -d or -s give them.
+"""
+output = """
+A text report (-o): distances in Å, energies per atom in eV, forces in
+eV/Å. Printed: the number of structures with a non-symmetric cell, and
+each of them by index and label. A DATA block with an ID is reported on
+its own, in the order of the file: its statistics follow a line ID and its
+ID in the report, and each count it prints begins with DATA block and its
+ID, the structures that the count lists after it.
+"""
+behaviour = """
+Every pair inside the cutoff counts, a pair at distance 0 included. A
+structure of energy (force) priority 0 is left out of the energy (force)
+percentiles.
+
+ERROR: a STRUCTURE, HPOTARGET or VALIDATION line beside a FITMODE block is
+refused.
+"""
+examples         = ["tadah analysis dataset_stats -c train.tadah --outfile stats.tadah",
+                    "tadah analysis dataset_stats -c train.tadah -d test.tadah -o stats.tadah",
+                    "tadah analysis dataset_stats -c train.tadah -s crystal.cif -o stats.tadah",
+                    "tadah analysis dataset_stats -c train.tadah --outfile stats.tadah --close-contact 0.5"]
+[TASKS.analysis.dataset_stats.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.close_contact"]
+[TASKS.analysis.dataset_stats.keys.outfile]
+value_N      = [1]
+value_type   = ["STRING"]
+value_format = ["<file>"]
+[TASKS.analysis.dataset_stats.groups.input]
+description      = "The configuration (-c), which gives the cutoff, alone or with the data of --dbfile or --structure:"
+required_min = 1
+required_max = 2
+[TASKS.analysis.dataset_stats.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.config", "ALLOWED_KEYS.dbfile", "ALLOWED_KEYS.structure"]
+[TASKS.analysis.dataset_stats.groups.input.keys.config]
+cli_needs = ["outfile"]
+[TASKS.analysis.dataset_stats.groups.input.keys.dbfile]
+cli_excludes   = ["structure"]
+cli_needs = ["outfile", "config"]
+description = "Datasets whose statistics are computed, in place of the data of the configuration."
+long_description = ""
+[TASKS.analysis.dataset_stats.groups.input.keys.structure]
+cli_excludes   = ["dbfile"]
+cli_needs = ["outfile", "config"]
+
+[TASKS.analysis.suggest_bounds]
+description = "Suggests the bounds of FIT lines for the descriptor parameters of a training configuration."
+long_description = """
+Computes the neighbour-distance statistics of the training data and
+proposes, for each parameter of each descriptor of the configuration, a
+range that holds its value in the configuration. Each row of the printed
+table gives the range and its rationale: the form the range assumes and the
+data it comes from, or why the row has no bound.
+"""
+input = """
+A configuration (-c): its descriptors, their values and its datasets, the
+DATA blocks that a stage reads as training data, or DBFILE without a
+FITMODE block. The training data are read as tadah train reads them, with
+EFILTER, FFILTER and LSCALE applied.
+"""
+output = """
+The table, printed, and a file (-o) of FIT lines for the STAGE2 block of a
+nested fit, or of OPTIM lines without a FITMODE block: one line per run of
+entries of a key with the same range and rationale, after a comment line
+with the rationale. A row without a range is a comment line.
+"""
+behaviour = """
+A range that the data alone give is widened to hold the configuration's
+value, and its rationale says so.
+
+ERROR: a configuration without a cutoff is refused. So is one without
+DBFILE or a DATA block, one of a nested fit that reads no training data
+(TRAINING NONE), one with an OUTFILE line outside a FITMODE block, one
+with an HPOTARGET or VALIDATION line beside the block, and one with a
+TYPE2B or TYPEMB line without its RCUT2B or RCUTMB line.
+"""
+examples         = ["tadah analysis suggest_bounds -c nested.train --outfile suggested.fit"]
+[TASKS.analysis.suggest_bounds.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.verbose"]
+[TASKS.analysis.suggest_bounds.keys.outfile]
+value_N      = [1]
+value_type   = ["STRING"]
+value_format = ["<file>"]
+[TASKS.analysis.suggest_bounds.groups.input]
+description      = "Source: a training configuration file."
+required_min = 1
+required_max = 1
+[TASKS.analysis.suggest_bounds.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.config"]
+[TASKS.analysis.suggest_bounds.groups.input.keys.config]
+cli_needs = ["outfile"]
+
+[TASKS.analysis.check_bounds]
+description = "Checks the bounds of the fitted values of a configuration against the training data."
+long_description = """
+Reads the FIT lines with bounds of every stage of a FITMODE block as
+tadah train reads them, and runs the pre-flight audit (AUDIT) at the
+corners of the bounds, each corner a set of ends of the ranges. A corner
+fails on a FAIL finding of the audit, or on a value below the lower limit
+of its key, whose bounds a nested fit refuses. With many fitted values the
+check takes a sample of the corners.
+"""
+input = """
+A configuration with a FITMODE block (-c): the FIT lines of its stages and
+the DATA blocks that a stage reads as training data. The training data are
+read as tadah train reads them, with EFILTER, FFILTER and LSCALE applied.
+"""
+output = """
+Printed: the FAIL findings of the first corner that fails, and the number
+of corners that fail. Exit code 0 when every corner passes, or when no
+line has bounds to check (with a warning); 1 when a corner fails or the
+run is refused, a line that tadah train refuses among the reasons.
+"""
+behaviour = """
+The OBJECTIVE and SOLVER blocks of a stage other than STAGE1 are not read;
+tadah train --dry-run checks them.
+
+ERROR: a line that tadah train refuses is refused with its reason, naming
+the line and the file. So is a configuration of a nested fit that reads no
+training data (TRAINING NONE). A configuration without a FITMODE block is
+refused, and the configuration with the block is printed on standard
+output. The option --hpotarget and an HPOTARGET line, which name a target
+file, are refused: beside a FITMODE block the refusal names where the lines
+of that file stand in STAGE2; without the block the printed configuration
+holds its OPTIM and FIT lines in STAGE2, as FIT lines.
+"""
+examples         = ["tadah analysis check_bounds -c nested.train"]
+[TASKS.analysis.check_bounds.keys]
+INHERIT          = ["ALLOWED_KEYS.verbose", "ALLOWED_KEYS.hpotarget"]
+[TASKS.analysis.check_bounds.keys.hpotarget]
+description = "Retired: the FIT lines with bounds of the stages of a FITMODE block take the place of a target file."
+long_description = """
+A command line that gives it is refused. For a configuration without a
+FITMODE block the refusal prints the configuration with the block, whose
+STAGE2 holds the OPTIM and FIT lines of the file as FIT lines.
+"""
+examples = []
+[TASKS.analysis.check_bounds.keys.hpotarget.retired]
+reason = "the lines of that file stand in the STAGE2 block of FITMODE."
+replacement = "the FIT lines of STAGE2 of a configuration with a FITMODE block, given with -c"
+conversion = """Deleting the option and writing the OPTIM and FIT lines \
+of that file as FIT lines in STAGE2 converts it; for a configuration \
+without a FITMODE block, tadah analysis check_bounds prints the \
+configuration with the block and those lines."""
+[TASKS.analysis.check_bounds.groups.input]
+description      = "The configuration (-c), with a FITMODE block."
+required_min = 1
+required_max = 1
+[TASKS.analysis.check_bounds.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.config"]
+
+[TASKS.analysis.bfunc]
+description = "Evaluates the basis functions of a descriptor over a range of distances."
+input = """
+A potential file (-p) or a configuration (-c) that defines the descriptor;
+the descriptor (--type); distances in Å, or densities for embedding
+functions (--range).
+"""
+output = """
+A text file (-o, or an OUTFILE line of the configuration), or the
+standard output without either: one block per basis function (per function
+that --index selects), each row the distance and the value of the function
+(its derivative with --derivative). With --type 2b Y or mb Y, the functions
+of each descriptor are followed by a block with its cutoff function. A
+two-body descriptor without a grid, such as D2_ZBL or D2_LJ, gives a block
+per function for each element pair of its TYPE2B line, in the order of the
+line, without its WATOM weight; the element * stands for each element of
+ATOM.
+"""
+behaviour = """
+ERROR: a two-body descriptor without a grid whose TYPE2B line has the
+element * in a configuration without an ATOM line.
+"""
+examples         = ["tadah analysis bfunc -p pot.tadah -o bfunc.txt -r 0 5 500 --type 2b Y"]
+[TASKS.analysis.bfunc.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.range", "ALLOWED_KEYS.type", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.derivative", "ALLOWED_KEYS.index", "ALLOWED_KEYS.rescale"]
+[TASKS.analysis.bfunc.keys.type]
+value_N = [-2]
+description = "Basis functions to print, 2b or mb, followed by Y to print their cutoff function after them, or N (the default)."
+long_description = """
+Under --derivative the cutoff block holds the derivative of the cutoff
+function. For a many-body descriptor with component channels (DM_Embed,
+DM_REAM), mb DENSITY, the same as mb N, prints the density functions, mb
+EMBEDDING the embedding functions and mb Y the density functions and their
+cutoff.
+"""
+[TASKS.analysis.bfunc.keys.rescale]
+description = "Multiplies each basis function by its cutoff function; with --derivative, the derivative of the product is printed."
+[TASKS.analysis.bfunc.keys.outfile]
+value_type = ["STRING"]
+value_format = ["<file>"]
+value_N = [1]
+description = "The text file of the basis functions, in place of the standard output."
+examples = ["bfunc.txt"]
+[TASKS.analysis.bfunc.groups.input]
+description      = "Either a potential file or a configuration file."
+required_min = 1
+required_max = 1
+[TASKS.analysis.bfunc.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.potential", "ALLOWED_KEYS.config"]
+[TASKS.analysis.bfunc.groups.input.keys.potential]
+cli_excludes   = ["config"]
+cli_needs = ["range", "type"]
+[TASKS.analysis.bfunc.groups.input.keys.config]
+cli_excludes   = ["potential"]
+cli_needs = ["range", "type"]
+
+[TASKS.analysis.cutoff]
+description = "Evaluates a cutoff function over a range of distances."
+long_description = "The cutoff radius is the end of the range."
+input = "The cutoff function (--type, such as Cut_Cos); distances in Å (--range)."
+output = """
+A text file (-o), or the standard output without it: one row per distance,
+the distance in Å and the value of the function (its derivative with
+--derivative).
+"""
+behaviour = "ERROR: an unknown cutoff function is refused, and the known ones are listed."
+examples         = ["tadah analysis cutoff -o cutoff.txt -r 0 3.14 100 --type Cut_Cos --derivative"]
+[TASKS.analysis.cutoff.keys]
+INHERIT          = ["ALLOWED_KEYS.outfile", "ALLOWED_KEYS.range", "ALLOWED_KEYS.numeric", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.derivative"]
+[TASKS.analysis.cutoff.groups.input]
+description      = "The cutoff type."
+required_min = 1
+required_max = 1
+[TASKS.analysis.cutoff.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.type"]
+[TASKS.analysis.cutoff.groups.input.keys.type]
+cli_needs = ["range"]
+
+# [TASKS.transform]
+# description      = "Structure transformation commands."
+# long_description = "Structure transformation commands (rotate, shear, change-coords)."
+# examples         = ["tadah transform rotate ..."]
+
+# work in progress
+[TASKS.explain]
+description = "Prints the help of a command, an option, a configuration key, a name of FITMODE, a descriptor, a name of a MODEL, RCTYPE2B or RCTYPEMB line or an algorithm of a solver."
+long_description = """
+Prints the full help of the name given, in any letter case: a command, an
+option of a command (data.split.even), a configuration key (SETFL), a
+strategy, block or key of the FITMODE block (NFP, DATA, SEED), a descriptor
+of a TYPE2B or TYPEMB line with the parameters of its line (D2_ZBL), the
+DESCRIPTOR block of DM_Embed, a model, basis function or kernel of a MODEL
+line with the MPARAMS it reads (M_KRR, BF_Polynomial2, Kern_RBF), a
+cutoff function of RCTYPE2B and RCTYPEMB (Cut_Poly), or an algorithm of a
+solver of nested fitting (NLOPT:LN_BOBYQA describes one). A command's own subcommand or option takes
+the place of a configuration key or a key of FITMODE of the same name.
+
+A name of several meanings prints each: data, the command group and the
+block DATA; SEED, the key of a SOLVER block and the key of an INIT block.
+BLOCK.KEY prints the key of that block alone (SOLVER.SEED). A key whose line
+has forms or options prints them after its text (PC_LAMMPS, FIT), and
+LINE.OPTION prints one alone, as the line writes it (PC_LAMMPS.--hotvar,
+FIT.AUTO, FIT.RATIO). ALGO lists the closed-form algorithms, and in a build
+with nested fitting the algorithms of its solvers after them. A single name
+that also names an algorithm of a solver prints both, the algorithm second.
+"""
+behaviour = "ERROR: a name that is none of these is refused, naming it, and so is BLOCK.KEY of a block without that key. LINE.OPTION of a line without that option (FIT.WEIGHTS), and any other dotted name that starts with a key of FITMODE, are refused, naming the key to explain instead (FIT)."
+examples         = ["tadah explain train", "tadah explain train.verbose", "tadah explain data.split.even", "tadah explain SETFL", "tadah explain SEED", "tadah explain SOLVER.SEED", "tadah explain PC_LAMMPS.--hotvar", "tadah explain D2_ZBL", "tadah explain Kern_RBF", "tadah explain Cut_Poly", "tadah explain ALGO", "tadah explain NLOPT:LN_BOBYQA"]
+
+[TASKS.explain.keys]
+INHERIT = ["ALLOWED_KEYS.option"]
+[TASKS.explain.keys.option]
+description = "Command, option, configuration key, name of FITMODE, descriptor or name of a MODEL, RCTYPE2B or RCTYPEMB line to explain, in a dot separated format."
+value_format = ["<command>", "<command>.<option>", "<command>.<subcommand>.<option>", "<KEY>", "<NAME>", "<BLOCK>.<KEY>", "<LINE>.<OPTION>", "ALGO", "<LIB>:<ALGO>"]
+cli_required = true
+examples = ["tadah explain train.verbose", "tadah explain data.split.even"]
+
+[TASKS.info]
+description = "Prints the version of tadah, how it was built and the major bugs known at its release, with the address of the issue tracker."
+output = """
+Three sections on standard output.
+
+Program: the version and the address of the documentation.
+
+Build: the build type, the C++ compiler and its version, the linear-algebra
+library (MKL, OpenBLAS, or the names of the library files of another),
+OpenMP, MPI and nested fitting on or off, and the commit of the sources for
+a build from a git checkout.
+
+Known bugs: one line per major bug known at the release (a wrong result, a
+crash or a refused valid input) with the address of its issue, or "none
+known", then the address of the issue tracker.
+"""
+examples = ["tadah info"]
+
+[TASKS.info.deprecated]
+description = "Lists the deprecated and retired items of tadah, each with what replaces it."
+output = """
+Two sections on standard output: Deprecated, the items that are accepted
+with a warning, and Retired, the items that are refused. Each lists its
+items by kind (keys, values, names, options, commands), one line each: the
+item, what replaces it ("no replacement" for nothing) and, for a deprecated
+item whose entry sets it, the release that drops it. A section without
+items says "none".
+"""
+examples = ["tadah info deprecated"]
+
+###############################################################################
+# Retired commands (RETIRED_TASKS)
+###############################################################################
+# Each [RETIRED_TASKS.*] table is a command that tadah refuses, with what
+# replaces it; no table of commands holds it, so no help, command line or
+# page lists it. Its fields:
+# - reason: why it is retired, after "tadah <command> is retired: ".
+# - replacement: what replaces it, after "Replaced by: ".
+# - files: the options whose files its refusal reads, in that order.
+# - keys and groups: its options, as those of a command ([TASKS.*]); its
+#   refusal reads its command line and its files by them, as the command
+#   read them.
+# Loading the blueprint refuses any other field, naming it.
+
+[RETIRED_TASKS.hpo]
+reason = "tadah train runs nested fitting, from one configuration."
+replacement = """a configuration with a FITMODE block of STRATEGY NFP, run with \
+tadah train -c; tadah hpo with -c, --hpotarget and --validation prints it on \
+standard output from its three files"""
+files = ["config", "hpotarget", "validation"]
+[RETIRED_TASKS.hpo.keys]
+INHERIT          = ["ALLOWED_KEYS.check", "ALLOWED_KEYS.force", "ALLOWED_KEYS.stress", "ALLOWED_KEYS.verbose", "ALLOWED_KEYS.lscale", "ALLOWED_KEYS.eshift", "ALLOWED_KEYS.eshift_atom", "ALLOWED_KEYS.eshift_dbatom", "ALLOWED_KEYS.efilter", "ALLOWED_KEYS.ffilter", "ALLOWED_KEYS.wdbfile", "ALLOWED_KEYS.wdbfile_auto", "ALLOWED_KEYS.eweight_temp", "ALLOWED_KEYS.zero_com_force"]
+[RETIRED_TASKS.hpo.groups.input]
+description      = "Input files of tadah hpo: --config and --hpotarget are required; --validation is optional."
+required_min = 2
+required_max = 3
+[RETIRED_TASKS.hpo.groups.input.keys]
+INHERIT          = ["ALLOWED_KEYS.config", "ALLOWED_KEYS.validation","ALLOWED_KEYS.hpotarget"]
+[RETIRED_TASKS.hpo.groups.input.keys.config]
+# --validation is optional: PC_OBSERVABLE / PC_LAMMPS provide the loss
+# when no validation set is given (validate_nfp_setup enforces that at
+# least one loss source exists and that PC_ERMSE-style metrics have a
+# validation file). --config and --hpotarget need each other, and
+# --validation needs --config (so --hpotarget too): a command line without
+# --config is refused naming it.
+cli_needs = ["hpotarget"]
+[RETIRED_TASKS.hpo.groups.input.keys.hpotarget]
+cli_needs = ["config"]
+[RETIRED_TASKS.hpo.groups.input.keys.validation]
+cli_needs = ["config"]
+
+###############################################################################
+# Error Messages (ERROR_MESSAGES) TODO Not in use
+###############################################################################
+[ERROR_MESSAGES]
+MISSING_KEY         = "Required key is missing."
+TYPE_MISMATCH       = "Key type does not match the expected type."
+OUT_OF_BOUNDS       = "Key value does not meet size constraints."
+UNKNOWN_KEY         = "Unknown key found in configuration."
+CONFLICTING_OPTIONS = "Options are mutually exclusive."
+
+###############################################################################
+# Known bugs (KNOWN_BUGS)
+###############################################################################
+# The major bugs that a user may meet in this release: a wrong result, a
+# crash or a valid input refused. tadah info prints each entry of bugs, in
+# its order, with the address of its issue, and "none known" when bugs is
+# empty. An entry has two fields:
+# - text: what the bug does, in one line;
+# - issue: the address of its issue on the tracker ([TADAH] tracker).
+#   bugs = [{ text = "...", issue = "https://github.com/tadah-project/tadah.mlip/issues/1" }]
+# Loading the table refuses another field, a missing one and an issue that
+# is not on the tracker. Edited at a release.
+[KNOWN_BUGS]
+bugs = []
+
+###############################################################################
+# Deprecated names (DEPRECATED_NAMES)
+###############################################################################
+# A registered name that is deprecated: a descriptor, cutoff function,
+# model, basis function or kernel, spelt as registered. Each entry is a
+# table of reason, replacement, removed_in and rename, the fields of
+# `deprecated` of a key (above):
+#   [DEPRECATED_NAMES.Cut_Old]
+#   reason = "..."
+#   replacement = "Cut_New"
+# The name is reported where a configuration or a potential gives it as a
+# value of a key whose values are names (names = true).
+[DEPRECATED_NAMES]
+
+###############################################################################
+# The main app metadata
+###############################################################################
+# tracker: the address of the issue tracker, which tadah info prints.
+[TADAH]
+logo = '''
+                       _____           _         _      _
+                      |_   _|__ _   __| |  __ _ | |__  | |             
+                        | | / _` | / _` | / _` || '_ \ | |            
+                        | || (_| || (_| || (_| || | | ||_|             
+                        |_| \__,_| \__,_| \__,_||_| |_|(_)                  
+                                                                       
+         Software for Developing Machine Learning Interatomic Potentials
+                          https://tadah.readthedocs.io'''
+
+description = ""  # not
+long_description = ""
+website = "https://tadah.readthedocs.io"
+tracker = "https://github.com/tadah-project/tadah.mlip/issues"
+version = "2.0.0-beta.1"
+examples = ["tadah train -c config.tadah", "tadah predict -p pot_single.tadah -s crystal.cif", "tadah explain data.balance.eshift"]
